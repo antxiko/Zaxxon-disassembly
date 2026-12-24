@@ -1,0 +1,21 @@
+# Zaxxon: una decision cada 8 cuadros desde el primer bucle de la partida
+.. u. u. u. u. l. l. l. .. .. .. .. u. l. l. d. d. .. .. .. .. u. u. u. d. .. .. .. .. d. d. d. d. l. r. r. l. r. r. r.
+r. .. .. .. .. d. d. d. d. d. .. .. d. u. u. u. l. .. .. r. r. r. r. r. r. l. l. l. l. .. .. u. u. d. d. .. .. u. u. l.
+l. l. l. r. r. .. .. .. .. u. u. u. r. d. u. u. r. u. u. d. d. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. u. u. d.
+d. r. r. l. l. r. r. r. u. d. d. d. .. d. d. d. d. r. r. r. u. d. d. d. d. l. r. d. d. l. l. l. l. r. r. l. l. l. l. l.
+r. .. u. u. d. u. u. u. u. .. d. d. l. r. r. r. r. l. l. l. l. .. .. .. .. l. l. u. u. l. l. l. l. .. .. .. .. l. l. u.
+r. .. r. r. r. d. d. u. u. l. l. l. l. .. .. .. r. .. .. .. l. d. d. d. d. d. d. u. .. d. d. d. d. d. d. d. d. r. r. r.
+r. r. r. r. l. u. u. d. d. r. r. r. d. u. u. u. r. .. .. .. .. r. l. l. r. u. u. u. u. d. d. d. d. .. .. .. .. r. r. u.
+u. .. .. .. .. l. l. d. d. d. d. d. d. u. u. u. u. u. u. u. u. l. l. .. .. .. d. d. .. .. r. r. r. r. r. r. r. d. d. d.
+d. u. u. u. u. l. l. d. d. .. .. .. .. u. u. r. r. l. l. l. l. .. r. r. r. d. d. d. d. u. u. u. u. r. r. r. r. .. .. ..
+.. r. r. l. l. r. r. r. r. u. u. d. d. l. l. l. l. u. u. u. u. l. l. l. l. r. r. r. r. d. d. u. u. u. u. l. l. r. .. l.
+l. .. .. .. .. l. l. r. r. r. r. r. r. l. .. .. .. l. l. l. r. d. d. d. .. .. .. .. .. u. u. u. u. .. u. u. u. r. .. ..
+.. r. r. r. u. r. r. .. .. d. d. d. d. .. .. d. .. d. d. d. .. .. .. u. u. .. .. r. r. d. d. d. d. r. r. r. r. d. d. r.
+r. u. u. r. r. u. .. .. .. r. r. r. r. r. r. u. u. l. l. l. l. u. u. u. u. l. l. l. l. u. u. u. u. d. d. d. .. r. r. u.
+u. d. d. l. l. r. r. d. .. .. .. d. d. r. r. r. r. d. d. d. d. r. r. r. r. u. u. u. u. d. d. d. d. u. u. r. .. d. d. d.
+u. u. u. u. u. l. l. r. r. r. r. r. l. d. d. d. r. d. l. l. l. d. d. d. d. l. l. l. d. u. d. d. u. .. .. .. .. r. r. u.
+u. d. d. d. d. u. u. .. .. d. d. r. r. r. r. r. u. u. u. u. r. d. d. d. d. l. u. u. u. u. u. r. .. d. d. d. d. d. l. l.
+r. .. .. .. u. d. d. d. d. d. d. l. l. l. l. l. l. .. .. d. u. r. r. r. r. r. r. r. r. u. u. u. u. .. .. .. .. u. u. u.
+r. d. d. r. r. d. d. l. l. u. u. .. .. r. r. l. l. d. d. d. l. r. r. d. d. d. d. d. d. d. d. r. r. r. .. .. .. .. .. ..
+.. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
+.. .. .. .. .. .. .. .. .. .. .. .. .. ..

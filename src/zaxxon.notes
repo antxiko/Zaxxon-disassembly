@@ -1,0 +1,3671 @@
+# Notas de Zaxxon. L nombre, C comentario, B cabecera, D datos, F anchura. Las monta work/monta.py
+D 0x4000 0x4010 cabecera "AB", la direccion de INIT (0x4010) y doce ceros: ni CALL, ni DEVICE, ni BASIC
+F 0x4000 2,w1,12
+B 0x4010 ===== ARRANQUE =====
+L 0x4010 init INIT: la BIOS salta aqui
+C 0x4010 nada de interrupciones mientras se prepara todo
+C 0x4011 la pila, justo debajo de las rutinas que iran a 0xE600
+C 0x4014 las interrupciones, siempre a 0x0038
+C 0x4016 en que ranura esta puesta la pagina 1, o sea, este cartucho
+C 0x4019 los dos bits de la pagina 1
+C 0x401D la otra mitad del cartucho, 0x8000-0xBFFF...
+C 0x401F ...se conecta en la misma ranura
+C 0x4022 el codigo de "jp"
+C 0x4024 H.KEYI: el gancho de cada interrupcion
+C 0x4027 la rutina de cada cuadro
+C 0x402A el salto queda en "jp 4290"
+C 0x402D salta por encima de las dos tablas de registros
+L 0x4030 registros_juego Los ocho registros del VDP para la partida: SCREEN 2 y sprites de 16 x 16
+C 0x4030 las ocho parejas de la partida
+C 0x4033 dieciseis bytes: valor y numero de registro
+C 0x4035 el puerto del VDP, preguntado a la BIOS en 0x0006
+C 0x4038 el de ordenes es el siguiente al de datos
+C 0x403B valor y registro, uno detras de otro
+C 0x403D un respiro para el VDP
+C 0x403F hasta los dieciseis
+D 0x4042 0x4052 regs_juego Ocho parejas (valor, registro + 80): R0=02 R1=82 R2=0E R3=FF R4=03 R5=76 R6=03 R7=00
+F 0x4042 2
+D 0x4052 0x4062 regs_titulo Lo mismo para la presentacion, en SCREEN 1: R0=00 R1=82 R2=01 R3=1E R4=01 R5=0E R6=00 R7=00
+F 0x4052 2
+L 0x4062 prepara_todo Lo que se hace una sola vez al encender
+C 0x4063 0x1A0 bytes de variables, a cero: tambien el record
+C 0x4066 0xE001: el record
+C 0x4069 0x1A0 bytes
+C 0x4070 las rutinas de VRAM, a la RAM
+C 0x4073 las tres voces, calladas
+C 0x4076 y la peticion de silencio
+C 0x4078 suena: silencio
+C 0x407B una espera de dos vueltas
+C 0x407E el sonido de los motores empieza en estos quince bytes
+C 0x4081 van a la RAM porque la altura de la nave los cambia
+C 0x4084 15 bytes
+C 0x4087 a 0xE7A0
+B 0x408D ===== LA PRESENTACION =====
+L 0x408D a_la_presentacion Vuelta al titulo: despues de cada partida y de cada demostracion
+C 0x408D todo a cero menos el record
+C 0x4091 las ocho parejas de la presentacion
+C 0x409C una pareja
+C 0x40A2 letras y logotipo
+C 0x40A5 la pantalla, en blanco
+C 0x40A8 los sprites, fuera
+C 0x40AC el puerto de ordenes del VDP
+C 0x40B1 R1 = E2: pantalla encendida e interrupcion en marcha
+C 0x40B7 el puerto de ordenes del VDP
+C 0x40BC al registro 1
+C 0x40C2 el titulo; vuelve cuando se pulsa disparo o acaba la demostracion
+C 0x40C5 con acarreo, era la demostracion: otra vez el titulo
+B 0x40C7 ===== EMPIEZA LA PARTIDA =====
+C 0x40C7 el VDP, en SCREEN 2
+C 0x40CA cero
+C 0x40CB los puntos, a cero
+C 0x40D1 0xE006: los puntos, las dos cifras altas
+C 0x40D4 ronda 1
+C 0x40D6 0xE007: la ronda
+C 0x40D9 dibujos, colores y sprites de la partida
+C 0x40DD sin pausa
+C 0x40E0 fase 1 y ya preparada (bit 0): por eso la primera no pasa por 0x4A11
+C 0x40E2 0xE00C: primera fortaleza, ya preparada
+C 0x40E5 el bit 6 dice que hay partida
+C 0x40E8 bit 6: hay partida
+C 0x40EA los marcadores
+C 0x40ED "GAME START"
+C 0x40F0 naves, combustible y ritmos
+C 0x40F3 la musica de la fortaleza
+C 0x40F5 suena: la musica de la fortaleza
+B 0x40F8 ===== EL BUCLE DE LA PARTIDA =====
+B 0x40F8 Cada vuelta espera a la interrupcion siguiente. En el espacio sale una por cuadro; en las fortalezas, con tanto caracter que leer de la VRAM, dura dos o tres (2,4 de media, work/ritmo.py). La interrupcion (0x4290) lee el mando y mueve la nave; aqui van el terreno, los enemigos y los choques con el suelo.
+L 0x40F8 bucle_partida
+C 0x40F8 con interrupciones: sin ellas no hay ni mando ni nave
+C 0x40F9 un cuadro
+C 0x40FA 0xE132: la pausa
+C 0x40FE en pausa
+L 0x4101 sigue_la_partida
+C 0x4101 muerte o final de la ronda
+C 0x4104 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4107 bit 1: la ronda se ha acabado
+C 0x410B bit 7: sin naves
+C 0x410D al titulo
+C 0x4110 si la fase es nueva, la prepara
+C 0x4113 la barra de la altura
+C 0x4116 la barra del combustible
+C 0x4119 terreno y enemigos, segun la fase
+C 0x411C choques con lo que hay dibujado en el suelo
+C 0x411F otro cuadro
+L 0x4122 espera Dos veces 65.536 vueltas en vacio. No es por cuadros: es tiempo del procesador
+C 0x4122 dos tandas
+L 0x4124 espera_b B tandas
+C 0x4128 y la pausa, anulada mientras dure
+C 0x4129 0xE132: la pausa
+C 0x412C una vuelta menos
+C 0x412F 65.536 veces
+C 0x4132 otra tanda
+D 0x4135 0x4144 motor_inicial Los quince bytes que se copian a 0xE7A0: la partitura del motor en el espacio, dos barridos de tono y un salto (86) a si misma
+F 0x4135 15
+B 0x4144 ===== DIBUJOS Y COLORES A LA VRAM =====
+L 0x4144 carga_partida Con la pantalla apagada: nombres a cero, dibujos, colores y sprites
+C 0x4146 el puerto de ordenes del VDP
+C 0x414B R1 = 82: pantalla apagada
+C 0x4151 el puerto de ordenes del VDP
+C 0x4156 al registro 1
+C 0x415B los nombres
+C 0x415E los dibujos
+C 0x4161 los nombres, otra vez
+C 0x4164 los sprites, fuera
+C 0x4168 el puerto de ordenes del VDP
+C 0x416D R1 = E2: pantalla encendida e interrupcion en marcha
+C 0x4173 el puerto de ordenes del VDP
+C 0x4178 al registro 1
+L 0x417F carga_presentacion Letras y logotipo, y el color
+C 0x417F el caracter 00, vacio
+C 0x4182 ocho bytes
+C 0x4185 a cero
+C 0x4189 las letras y el logotipo
+C 0x418C desde el caracter 0x20
+C 0x418F 1800 bytes
+C 0x4192 a la VRAM
+C 0x4195 los 32 bytes de color de SCREEN 1
+C 0x4198 32 bytes
+C 0x419B blanco sobre transparente
+C 0x419D a la VRAM
+L 0x41A1 carga_dibujos Los 256 dibujos y sus colores, repetidos en los tres tercios
+C 0x41A1 primer tercio
+C 0x41A7 2048 bytes
+C 0x41AA los 256 dibujos
+C 0x41AD segundo
+C 0x41B3 2048 bytes
+C 0x41B9 tercero: el mismo dibujo en toda la pantalla, para que el terreno pueda correr
+C 0x41BF 2048 bytes
+C 0x41C5 los colores, igual
+C 0x41CB 2048 bytes
+C 0x41CE 2.048 bytes de color
+C 0x41D7 2048 bytes
+C 0x41E3 2048 bytes
+C 0x41E9 los 55 sprites
+C 0x41EF 0x6E0 bytes: 55 dibujos de 32
+C 0x41F2 a la tabla de dibujos de sprites, 0x1800
+L 0x41F6 borra_presentacion
+C 0x41F7 la tabla de nombres de la presentacion
+C 0x41FA 768 casillas
+L 0x4200 borra_nombres
+C 0x4201 la tabla de nombres de la partida
+C 0x4204 768 casillas
+L 0x420A quita_sprites_presentacion
+C 0x420A la tabla de sprites de la presentacion
+C 0x420D 128 bytes
+C 0x4210 Y = E0: ninguno se ve
+L 0x4215 quita_sprites
+C 0x4215 la tabla de sprites de la partida
+C 0x4218 los 32 sprites, cuatro bytes cada uno
+C 0x421B Y = E0
+L 0x4220 pinta_recuadro Un recuadro de B filas y C casillas, de HL a la direccion DE de la VRAM
+C 0x4220 las filas que faltan
+C 0x4221 las casillas de esta fila
+C 0x4222 el principio de la fila
+C 0x4225 la fila
+C 0x4228 por donde va el dibujo
+C 0x4229 la fila de debajo
+C 0x422C 32 casillas mas alla
+C 0x4230 otra fila
+L 0x4233 sprites_a_la_vram Los cuatro primeros bytes de cada una de las 17 fichas, tal cual, a la tabla de sprites
+C 0x4236 ahi se escribe
+C 0x4239 la primera ficha
+C 0x423C diecisiete
+C 0x4240 de los 16 bytes de la ficha se saltan los otros doce
+C 0x4242 las fichas que faltan
+C 0x4245 Y, X, dibujo y color
+C 0x4248 la ficha siguiente
+C 0x424A hasta la 17
+C 0x424C los quince sprites que sobran
+C 0x424F 60 bytes
+C 0x4252 Y = E0: fuera de la pantalla
+C 0x4254 y fuera
+L 0x4257 lee_vram A = el byte DE de la VRAM. Asi sabe el juego que hay debajo de cada cosa: mirando la pantalla
+C 0x425F la parte baja de la direccion
+C 0x4263 el VDP necesita su tiempo
+C 0x4266 la alta, sin el bit 6: es para leer
+C 0x426C del puerto de ordenes al de datos
+C 0x426D el byte
+L 0x4272 azar Un numero al azar, con la semilla de 0xE130 y el registro R
+C 0x4273 la semilla
+C 0x4276 mezcla los bits de la semilla
+C 0x4281 y la dobla
+C 0x4285 si se queda a cero, otra
+C 0x4288 y el contador de refresco del Z80
+C 0x428A con lo que queda en L
+C 0x428B la semilla nueva
+B 0x4290 ===== LA INTERRUPCION: SESENTA VECES POR SEGUNDO =====
+L 0x4290 interrupcion El gancho H.KEYI
+C 0x4291 0xE03A: la nave, explotando
+C 0x4298 R1 = C3: con el bit 0, los sprites se ven al doble mientras explota
+C 0x4299 el puerto de ordenes del VDP
+C 0x429E R1 = C3: lo mismo, con los sprites al doble
+C 0x42A7 el puerto de ordenes del VDP
+C 0x42AC R1 = C2: sin interrupcion mientras se trabaja con la VRAM
+C 0x42B2 el puerto de ordenes del VDP
+C 0x42B7 al registro 1
+C 0x42BC lee el estado del VDP: el aviso queda atendido
+C 0x42BF 0xE133: cuadros desde el ultimo STOP, hasta quince
+C 0x42C3 se queda en quince
+C 0x42C9 0xE133: cuadros desde el ultimo STOP
+C 0x42CC 0xE132: la pausa
+C 0x42D0 en pausa solo se mira el mando
+C 0x42D2 solo el mando, por si es STOP
+L 0x42D8 int_sin_pausa
+C 0x42D8 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x42DB bit 5: es la demostracion
+C 0x42DF el mando sale de una tabla
+L 0x42E4 int_no_es_demo
+C 0x42E4 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x42E7 bit 2: el titulo
+C 0x42EB los colores del logotipo
+C 0x42EE ni nave ni choques en el titulo
+L 0x42F0 int_partida
+C 0x42F0 teclado y mando
+L 0x42F3 int_mueve
+C 0x42F3 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x42F6 bit 4: un letrero en pantalla, nadie se mueve
+C 0x42FA la inercia del mando
+C 0x42FD la nave y sus disparos
+C 0x4300 la altura...
+C 0x4303 ...para el tono del motor
+C 0x4306 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4309 bit 6: hay partida
+C 0x430D 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4310 bit 0: el terreno a medio pintar
+C 0x4314 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4317 bit 3: la nave acaba de estallar
+C 0x431B rayos y barreras
+C 0x431E choques entre sprites
+C 0x4321 el record y los puntos
+C 0x4324 limpia los bordes del terreno
+L 0x4327 int_explosiones
+C 0x4327 las explosiones, y lo que pasa al acabar
+L 0x432A int_pinta
+C 0x432A las fichas, a la pantalla
+L 0x432D int_sonido
+C 0x432D 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4330 bit 5: demostracion?
+C 0x4332 la demostracion es muda
+L 0x4335 int_acaba
+C 0x4335 0xE03A: la nave: como estalla
+C 0x433C R1 = E3: sprites al doble, y la interrupcion otra vez en marcha
+C 0x433D el puerto de ordenes del VDP
+C 0x4342 R1 = E3: con los sprites al doble
+C 0x434B el puerto de ordenes del VDP
+C 0x4350 R1 = E2: pantalla encendida e interrupcion en marcha
+C 0x4356 el puerto de ordenes del VDP
+C 0x435B al registro 1
+L 0x4361 tecla_stop Pone o quita la pausa; no vuelve a mirar hasta quince cuadros despues
+C 0x4361 0xE133: cuadros desde el ultimo STOP
+C 0x4364 quince cuadros sin mirar
+C 0x4366 demasiado pronto
+C 0x4368 0xE133: cuadros desde el ultimo STOP
+C 0x436B 0xE132: la pausa
+C 0x436E la pausa, al reves de como estaba
+C 0x436F 0xE132: la pausa
+L 0x4373 en_pausa Parado hasta que se vuelva a pulsar STOP
+C 0x4374 un cuadro
+C 0x4375 en silencio
+C 0x4378 0xE132: la pausa
+C 0x437F sigue la pausa
+D 0x4382 0x4392 puerto_ordenes Ocho sitios de 0xE600-0xE656 donde va el puerto de ordenes del VDP
+F 0x4382 w1
+D 0x4392 0x439A puerto_datos Cuatro sitios donde va el puerto de datos
+F 0x4392 w1
+B 0x439A ===== LAS RUTINAS DE VRAM, EN LA RAM =====
+L 0x439A rutinas_a_la_ram Copia 0x43C3-0x4419 a 0xE600 y les escribe el puerto del VDP de este ordenador
+C 0x439A a la RAM
+C 0x439D el molde
+C 0x43A0 87 bytes
+C 0x43A5 el puerto que dice la BIOS
+C 0x43A8 cuatro sitios
+C 0x43AA los del puerto de datos
+C 0x43B4 ocho sitios
+C 0x43B6 los del puerto de ordenes
+L 0x43B9 escribe_puerto El puerto A en las B direcciones de la lista HL
+C 0x43B9 la direccion
+C 0x43BD el puerto, en su `out`
+C 0x43C0 otro
+L 0x43C3 ram_copia 0xE600: BC bytes de HL a la direccion DE de la VRAM
+C 0x43C3 ahi se va a escribir
+C 0x43C7 el byte
+C 0x43C8 el 00 lo cambia 0x43B0 por el puerto de verdad
+C 0x43CB uno menos
+C 0x43CE hasta el ultimo
+L 0x43D1 ram_direccion 0xE60E: prepara el VDP para escribir en DE
+C 0x43D2 la parte baja
+C 0x43D5 el bit 6 es "voy a escribir"
+C 0x43D8 y la alta, con el bit de escribir
+L 0x43DB ram_corta 0xE618: B bytes de HL, seguidos
+C 0x43DC el byte
+C 0x43E0 tiempo para el VDP
+C 0x43E2 otro
+L 0x43E5 ram_carga 0xE622: apaga la pantalla, vuelve a cargar los dibujos y la enciende. Nadie la llama
+C 0x43E5 sin interrupciones
+C 0x43EE los nombres, en negro
+C 0x43F1 los dibujos
+L 0x43FE ram_rellena 0xE63B: BC bytes de valor A desde DE
+C 0x43FE el valor, a salvo en H
+C 0x43FF ahi se va a escribir
+L 0x4403 ram_sigue 0xE640: sigue rellenando con H donde se quedo el VDP
+C 0x4404 un byte
+C 0x4409 vuelve a 0xE640, no aqui
+L 0x440D ram_lee 0xE64A: A = byte DE de la VRAM. Tampoco la llama nadie: se usa 0x4257
+C 0x4417 el byte leido
+B 0x441A ===== EL TITULO =====
+L 0x441A titulo Sube el logotipo, pone los letreros y espera. Acarreo a la vuelta: fue la demostracion
+C 0x441A empieza al pie de la pantalla
+C 0x441D una fila del logotipo
+C 0x441F 24 casillas de ancho
+L 0x4421 titulo_sube
+C 0x4422 0xE132: la pausa
+C 0x4425 el logotipo, 9 x 24 caracteres
+C 0x4428 filas y columnas
+C 0x442A lo que ya se ve del logotipo
+C 0x442F una fila mas arriba
+C 0x4436 y espera
+C 0x443B ya se ve entero
+C 0x443F una fila mas del logotipo
+C 0x4441 hasta 0x04E4
+C 0x4443 aun le falta
+C 0x444A ya esta arriba
+L 0x444C titulo_espera Una espera corta, de tiempo de procesador
+C 0x444D 21 veces
+C 0x4450 255 vueltas
+C 0x4453 0xE132: la pausa
+L 0x445D titulo_letreros
+C 0x445D "PUSH SPACE KEY"
+C 0x4460 fila 18, columna 7
+C 0x4463 14 bytes
+C 0x4469 "ORIGINAL GAME: (c) SEGA 1981"
+C 0x446C fila 20, columna 2
+C 0x446F 24 bytes
+C 0x4475 "REPROGRAMMED GAME: (c) SEGA 1985"
+C 0x4478 fila 21, columna 2
+C 0x447B 28 bytes
+C 0x4481 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4484 desde ahora la interrupcion cambia los colores
+C 0x4487 un cuadro
+L 0x4488 titulo_bucle
+C 0x4489 0xE132: la pausa
+C 0x448C 0xE17F: vueltas del titulo
+C 0x448F dos veces la vuelta de colores sin que nadie pulse
+C 0x4491 la demostracion
+C 0x4497 la barra
+C 0x4499 pulsada
+C 0x449B GRAPH o un boton del mando
+C 0x449D ninguna de las dos: sigue
+L 0x449F titulo_fin
+C 0x44A0 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x44A3 bit 2, fuera: el titulo
+C 0x44A5 sin acarreo: a jugar
+L 0x44A7 colores_del_titulo En cada cuadro, un color de la tabla para las letras del logotipo
+C 0x44A7 0xE17A: el titulo se ha quedado quieto
+C 0x44AA quieto en el ultimo color
+C 0x44AD 0xE17B: puesto en la tabla de colores
+C 0x44B3 los colores, uno por cuadro
+C 0x44B6 el que toca
+C 0x44B9 los colores de los caracteres 60 a FF
+C 0x44BC veinte bytes
+C 0x44BF nada de interrupciones con el VDP a medias
+C 0x44C8 la direccion, a mano
+C 0x44CD el bit de escribir
+C 0x44D9 los veinte bytes, del mismo color
+C 0x44DE hasta el ultimo
+C 0x44E2 el 70 (azul claro) cierra la tabla
+C 0x44E8 se queda ahi
+C 0x44EC y la proxima vez, desde el principio
+L 0x44F0 titulo_siguiente_color
+C 0x44F0 0xE17B: puesto en la tabla de colores
+C 0x44F3 el siguiente, en el proximo cuadro
+L 0x44F5 titulo_quieto
+C 0x44F5 0xE17C: cuadros quieto
+C 0x44FA casi tres segundos
+C 0x44FC todavia no
+C 0x44FE 0xE17C: cuadros quieto
+C 0x4501 0xE17A: el titulo se ha quedado quieto
+C 0x4504 0xE17F: vueltas del titulo
+C 0x4507 una vuelta mas
+D 0x4509 0x453A colores_titulo Los 49 pasos: E0, 90, B0 y 40 alternados con negro, y al final 70, donde se queda
+F 0x4509 16
+D 0x453A 0x456B colores_sin_uso La misma tabla repetida: como el primer 70 devuelve el indice a cero, aqui no se llega nunca
+F 0x453A 16
+D 0x456B 0x4579 t_push_space "PUSH SPACE KEY"
+F 0x456B 14
+D 0x4579 0x4591 t_original "ORIGINAL GAME:[\]^_ 1981": los caracteres 5B a 5F dibujan (c) SEGA
+F 0x4579 24
+D 0x4591 0x45AD t_reprogramado "REPROGRAMMED GAME:[\]^_ 1985"
+F 0x4591 28
+B 0x45AD ===== PREPARAR Y LIMPIAR =====
+L 0x45AD empieza_partida Tres naves, combustible y ritmos de la primera ronda
+C 0x45AD tres naves
+C 0x45AF 0xE00B: las naves
+C 0x45B2 0xE175: vueltas del bucle por paso del robot, 32
+C 0x45B4 0xE175: vueltas por paso del robot
+C 0x45B7 0xE173: vueltas por punto de combustible en la fortaleza, 160
+C 0x45B9 0xE173: vueltas por punto en la fortaleza
+C 0x45BC 0xE172: vueltas hasta gastar un punto
+C 0x45BF 0xE174: y en el espacio, 240
+C 0x45C1 0xE174: vueltas por punto en el espacio
+C 0x45C4 el deposito, lleno: 16
+C 0x45C6 0xE176: el combustible, de 0 a 16
+L 0x45C9 empieza_fase
+C 0x45CA enemigos que han salido
+C 0x45CD enemigos derribados
+C 0x45D0 el terreno da un paso cada 18 vueltas del bucle (unos 42 cuadros). Se pone en CADA fase: lo que haya quitado 0x6B54 se pierde
+C 0x45D2 0xE134: vueltas por paso del terreno
+C 0x45D5 0xE13F: vueltas que faltan para el paso
+L 0x45D8 empieza_trozo
+C 0x45D8 arriba del todo
+C 0x45DA 0xE139: la altura: de 40 a 10
+C 0x45DD 22 tiras hasta el trozo siguiente
+C 0x45DF 0xE142: tiras que faltan, de 22 a 1
+C 0x45E2 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x45E5 la nave ya no se va
+L 0x45E8 deposito_lleno
+C 0x45EA 0xE176: el combustible, de 0 a 16
+L 0x45EF limpia_variables De 0xE008 a 0xE19F: todo menos el record, los puntos y la ronda
+C 0x45F0 desde los avisos
+C 0x45F3 0xE009: el mando de ahora
+C 0x45F6 0x198 bytes
+C 0x45FD 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4600 y de los avisos solo queda el bit 0, que nadie usa
+C 0x4602 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+L 0x4607 borra_fichas Todas menos la nave, que esta estallando
+C 0x4607 las dos primeras
+C 0x460B dos
+C 0x4615 y catorce desde la segunda de la nave
+L 0x4624 borra_ficha Quita de la pantalla la ficha IY
+C 0x4627 Y = E0 y X = E0: fuera
+C 0x462D la Y
+C 0x4633 y lo demas, a cero
+C 0x4635 a cero
+L 0x4641 pinta_marcadores Todo lo fijo de la pantalla
+C 0x4641 la "H" de la altura
+C 0x4644 ahi se va a escribir
+C 0x4648 el puerto de datos del VDP
+C 0x464C la H (48)
+C 0x4651 la regla: caracteres 21 a 29, uno debajo de otro
+C 0x4654 fila 10, columna 2 de la pantalla
+C 0x4659 una casilla de ancho, nueve de alto
+C 0x465B la regla
+C 0x465E la "L"
+C 0x4661 ahi se va a escribir
+C 0x4665 el puerto de datos del VDP
+C 0x4669 la L (4C)
+C 0x466E "RD": la ronda
+C 0x4671 fila 20, columna 25 de la pantalla
+C 0x4674 2 bytes
+C 0x467A fila 20, columna 28 de la pantalla
+C 0x467D ahi se va a escribir
+C 0x4680 su numero
+C 0x4683 en dos cifras
+C 0x4686 "HI SCORE" y "SCORE"
+C 0x4689 fila 0, columna 1 de la pantalla
+C 0x4690 los rotulos
+C 0x4693 la barra del combustible, llena: E, ocho casillas y F
+C 0x4696 fila 5, columna 1 de la pantalla
+C 0x4699 10 bytes
+C 0x469F las naves que quedan
+C 0x46A2 fila 22, columna 22 de la pantalla
+C 0x46A5 3 bytes
+C 0x46AB el record
+D 0x46B0 0x46B9 regla Caracteres 21 a 29: la regla de la altura, de 7 a 0
+F 0x46B0 9
+D 0x46B9 0x46BB t_rd "RD", de ROUND
+F 0x46B9 2
+D 0x46BB 0x46DB t_marcador Cuatro filas de ocho: "H1 SCORE", "0", "SCORE" y "0". El 1 hace de I
+F 0x46BB 8
+D 0x46DB 0x46E5 t_combustible E, ocho casillas llenas (49) y F: de vacio a lleno
+F 0x46DB 10
+D 0x46E5 0x46E8 t_dos_naves Dos naves (caracter 42)
+F 0x46E5 3
+L 0x46E8 letrero_game_start
+C 0x46E8 la entrada de la musica
+C 0x46EA suena: la musica de empezar
+C 0x46ED 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x46F0 todo quieto
+C 0x46F2 "GAME START"
+C 0x46F5 10 bytes
+C 0x46F8 fila 9, columna 11 de la pantalla
+C 0x46FF siete tandas de espera
+C 0x4701 un segundo largo, segun el procesador
+C 0x4704 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4707 bit 4, fuera: letrero: nadie se mueve
+D 0x470A 0x470F t_game "GAME "
+F 0x470A 5
+D 0x470F 0x4714 t_start "START": la cola de "GAME START" sirve de letrero suelto
+F 0x470F 5
+L 0x4714 letrero_start Despues de perder una nave
+C 0x4714 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4717 bit 4: letrero: nadie se mueve
+C 0x4719 "START"
+C 0x471C fila 9, columna 13 de la pantalla
+C 0x471F 5 bytes
+C 0x4726 una espera
+C 0x4729 y se borra
+C 0x472A fila 9, columna 13 de la pantalla
+C 0x472D 5 bytes
+C 0x4730 cinco casillas en negro
+C 0x4734 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4737 bit 4, fuera: letrero: nadie se mueve
+B 0x473A ===== LA DEMOSTRACION =====
+L 0x473A demostracion Una partida con el mando grabado. Acarreo a la vuelta si acaba sola
+C 0x473A 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x473D bit 2, fuera: el titulo
+C 0x473F SCREEN 2
+C 0x4742 dibujos y colores
+C 0x4746 los marcadores
+C 0x4749 naves, combustible y ritmos
+C 0x474E 0xE132: la pausa
+C 0x4751 empieza en el segundo trozo: se salta el espacio vacio
+C 0x4753 0xE143: puesto en la lista de trozos
+C 0x4756 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4759 bit 6: hay partida
+C 0x475D 0xE00C: la fase, un bit por fase
+C 0x4760 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4763 bit 5: demostracion, muda y sin puntos
+C 0x4765 el mando, a la derecha
+C 0x4767 0xE009: el mando de ahora
+C 0x476A 12 vueltas por paso, mas deprisa que la partida
+C 0x476C 0xE134: vueltas por paso del terreno
+C 0x476F 0xE13F: vueltas que faltan para el paso
+L 0x4772 bucle_demo
+C 0x4773 0xE132: la pausa
+C 0x4776 alguien pulsa?
+C 0x4781 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4784 la nave ha muerto
+C 0x4788 y la explosion ha acabado
+C 0x4790 lo mismo que en la partida, pero sin 0x490E ni 0x4A06
+C 0x4793 el combustible tambien se gasta
+C 0x4796 el terreno y los enemigos
+C 0x4799 choques con el suelo
+C 0x479C otra vuelta
+L 0x479E demo_pulsada
+L 0x47A3 demo_acabada
+C 0x47A4 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x47A7 acarreo: acabo sola
+L 0x47A9 mira_disparo B: bit 4 a cero, la barra; bit 5 a cero, GRAPH o un boton
+C 0x47AB fila 8 del teclado: cursores y barra
+C 0x47B0 la barra
+C 0x47B2 suelta
+C 0x47B6 fila 6: GRAPH
+C 0x47BD suelto
+C 0x47C1 el mando del puerto 1
+C 0x47C5 el PSG, para leer el puerto 1
+C 0x47CA el registro 14: las palancas
+C 0x47CF boton 1
+C 0x47D3 boton 2
+L 0x47D9 mira_boton
+L 0x47DB mira_fin
+L 0x47DD mando_de_la_demo Un byte de la tabla cada cuatro cuadros
+C 0x47DD 0xE180: ritmo de la grabacion
+C 0x47E2 cada cuatro cuadros
+C 0x47E7 0xE181: puesto en la grabacion
+C 0x47EB se acabo la tabla
+C 0x47EF el siguiente, para la proxima
+C 0x47F3 la grabacion
+C 0x47F9 los bits de arriba y abajo
+C 0x4800 cambiados uno por otro: la grabacion esta hecha con la palanca al reves
+C 0x4804 como si lo hubiera leido 0x4B8C
+L 0x4808 demo_sin_mando
+C 0x4808 arriba, hasta que se estrelle
+C 0x480A 0xE009: el mando de ahora
+D 0x480E 0x490E grabacion 256 bytes de mando, a cero lo apretado: arriba, abajo, izquierda, derecha y los dos botones. Se leen 255
+F 0x480E 16
+B 0x490E ===== MUERTE Y RONDA NUEVA =====
+L 0x490E mira_final
+C 0x490E 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4911 bit 1: ronda terminada
+C 0x4915 bit 2: nave perdida
+L 0x491A ronda_nueva
+C 0x491A bit 1, fuera: ronda acabada
+C 0x491C 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x491F fila 20, columna 28 de la pantalla
+C 0x4922 ahi se va a escribir
+C 0x4925 la ronda
+C 0x4928 la siguiente
+C 0x492A despues de la 99
+C 0x492E vuelve la 1
+C 0x4931 su numero, a la pantalla
+C 0x4935 otra vez la primera fase
+C 0x4937 0xE00C: la fase, un bit por fase
+C 0x493A con el deposito lleno
+C 0x493D y mas dificil
+L 0x4940 nave_perdida
+C 0x4940 0xE03A: la nave: como estalla
+C 0x4944 todavia esta estallando
+C 0x4945 una espera
+C 0x4948 0xE00C: la fase, un bit por fase
+C 0x494B bit 6: en el tunel
+C 0x4950 en una fortaleza
+C 0x4954 vuelve al trozo de antes
+C 0x4959 en el tunel solo cambia el sonido
+L 0x495E muerte_en_el_espacio
+C 0x495F las dos fases del espacio
+C 0x4961 otro cielo
+L 0x4964 muerte_sigue
+C 0x4964 deposito lleno tambien aqui
+C 0x4967 las 17 fichas, a cero
+C 0x4969 desde la primera
+L 0x496C borra_todas
+C 0x496D dieciseis bytes
+C 0x4977 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x497A bit 2, fuera: nave perdida
+C 0x497C 0xE00B: las naves
+C 0x497F las que habia
+C 0x4980 una nave menos
+C 0x4981 era la ultima: 0x49DA
+C 0x4983 las que quedan
+C 0x4986 "START"
+L 0x4989 retrocede Al principio del trozo anterior
+C 0x4989 0xE143: puesto en la lista de trozos
+C 0x4990 uno menos, si no era el primero
+C 0x4993 0xE142: tiras que faltan, de 22 a 1
+C 0x4997 0xE146: pasos con prisa
+C 0x499A 0xE147: la prisa se ha acabado
+C 0x499D los crateres, borrados
+L 0x49A0 sin_robot
+C 0x49A0 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x49A3 el robot tendra que volver a salir
+L 0x49A5 musica_de_nuevo
+C 0x49A7 este silencio no llega a oirse: la peticion siguiente cae encima antes de que nadie la lea
+C 0x49AC suena: la musica de la fortaleza
+L 0x49B0 empieza_espacio
+L 0x49B3 cielo_y_viento
+C 0x49B5 suena: silencio
+C 0x49B8 estrellas
+C 0x49BD suena: el motor en el espacio
+D 0x49C1 0x49DA enciende_sin_uso Programa: R1 = E2 y a volver. Nadie salta aqui ni hay ninguna palabra 49C1 en la ROM
+L 0x49DA game_over
+C 0x49DA 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x49DD bit 4: letrero: nadie se mueve
+C 0x49E1 suena: silencio
+C 0x49E4 "GAME OVER"
+C 0x49E7 fila 8, columna 12
+C 0x49EA 9 bytes
+C 0x49F1 una espera
+C 0x49F4 todo a cero menos el record
+C 0x49F7 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x49FA bit 7: al titulo
+D 0x49FD 0x4A06 t_game_over "GAME OVER"
+F 0x49FD 9
+B 0x4A06 ===== EMPIEZA UNA FASE =====
+L 0x4A06 prepara_fase Solo si el bit 0 de la fase esta a cero
+C 0x4A06 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4A09 bit 1, fuera: ronda acabada
+C 0x4A0B 0xE00C: la fase, un bit por fase
+C 0x4A0E ya preparada
+C 0x4A14 0xE034: la nave: estado
+C 0x4A17 el terreno, en negro
+C 0x4A1E desde el primer trozo
+C 0x4A21 y con el arranque rapido (0x4B5D)
+C 0x4A24 0xE147: la prisa se ha acabado
+C 0x4A29 0xE142: tiras que faltan, de 22 a 1
+C 0x4A2E suena: silencio
+C 0x4A31 0xE00C: la fase, un bit por fase
+C 0x4A35 espacio
+C 0x4A3C suena: la musica de la fortaleza
+C 0x4A3F bit 6: el tunel
+C 0x4A41 sus paredes
+L 0x4A44 borra_crateres Los diez huecos de lo que se ha destruido
+C 0x4A44 las diez, usadas o no: con las que estan a cero escribe en 0x0000 y 0x0020 de la VRAM, y rompe el dibujo del caracter 04, la punta de los tejados
+C 0x4A48 diez
+C 0x4A4B la X
+C 0x4A4E el dibujo
+C 0x4A51 cuatro ceros
+C 0x4A57 cuatro casillas en negro
+C 0x4A5A y la ficha, libre
+C 0x4A5D la ficha siguiente
+L 0x4A67 borra_terreno Las 22 tiras de la pantalla, a cero
+C 0x4A6A donde empieza la tira
+C 0x4A6D no hay mas tiras
+C 0x4A6E ahi se va a escribir
+C 0x4A71 una casilla vacia
+C 0x4A72 el puerto de datos del VDP
+C 0x4A76 el caracter 00
+C 0x4A7B toda la tira
+L 0x4A80 pinta_naves Las que quedan, sin contar la que vuela
+C 0x4A81 con cinco o mas no cambia nada
+C 0x4A84 dos bytes por direccion
+C 0x4A88 0x4A99 es la direccion de la tabla menos dos: el cero no se pide
+C 0x4A90 abajo a la derecha
+C 0x4A93 seis casillas
+D 0x4A9B 0x4AA3 dir_naves Cuatro direcciones, para 1 a 4 naves
+F 0x4A9B w1
+D 0x4AA3 0x4ABB t_naves Los cuatro dibujos: ninguna, una, dos y tres naves de reserva
+F 0x4AA3 6
+B 0x4ABB ===== LO QUE PASA EN CADA FASE =====
+B 0x4ABB 0xE00C lleva la fase en un bit: 1, 3, 5 y 7 las fortalezas; 2 y 4 el espacio; 6 el tunel. Al acabar cada una, `rlc`. El bit 0 dice "ya preparada".
+L 0x4ABB fase_en_marcha
+C 0x4ABB 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4ABE la nave esta estallando
+C 0x4AC1 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4AC4 bit 7: el robot
+C 0x4AC9 0xE00C: la fase, un bit por fase
+C 0x4ACD AA = las cuatro fortalezas
+C 0x4AD1 el misil que persigue
+C 0x4AD4 las balas de lado
+C 0x4AD7 las balas de frente
+C 0x4ADA los cohetes de los silos
+C 0x4ADD cuando toca mover el terreno
+C 0x4AE1 0xE13F: vueltas que faltan para el paso
+C 0x4AE5 todavia no: en 0xE13F quedan vueltas
+C 0x4AE6 a contar otra vez
+C 0x4AE9 0xE13F: vueltas que faltan para el paso
+C 0x4AEC un paso del terreno
+C 0x4AEF cañones que miran de lado
+C 0x4AF2 cañones que miran de frente
+C 0x4AF5 silos
+C 0x4AF8 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4AFB bit 3: la nave ha salido por el fondo
+C 0x4B02 0xE00C: la fase, un bit por fase
+C 0x4B05 bit 0, fuera: fase ya preparada
+C 0x4B07 la fase siguiente, sin preparar
+L 0x4B0A fase_espacio
+C 0x4B0B 14 = las dos fases del espacio
+C 0x4B0F 0xE177: ritmo del espacio
+C 0x4B13 0xE177: ritmo del espacio
+C 0x4B16 todo va cada dos cuadros
+C 0x4B18 aun no
+C 0x4B1B 0xE177: ritmo del espacio
+C 0x4B1E la segunda vez, los platillos
+C 0x4B22 la primera, los cazas
+L 0x4B27 espacio_platillos
+L 0x4B2A espacio_comun
+C 0x4B2A las estrellas que parpadean
+C 0x4B2D el satelite
+C 0x4B30 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4B33 bit 3: la nave ha salido por el fondo?
+C 0x4B3A 0xE00C: la fase, un bit por fase
+C 0x4B3D bit 0, fuera: fase ya preparada
+C 0x4B3F a la fase siguiente
+L 0x4B42 fase_tunel
+C 0x4B45 los mismos cazas, de otro color
+C 0x4B48 las paredes que corren
+C 0x4B4B 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4B4E bit 3: la nave ha salido por el fondo?
+C 0x4B55 0xE00C: la fase, un bit por fase
+C 0x4B58 bit 0, fuera: fase ya preparada
+L 0x4B5D cuenta_paso B = las vueltas que faltan para el paso siguiente
+C 0x4B5D 0xE13F: vueltas que faltan para el paso
+C 0x4B62 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4B65 en la demostracion no hay prisa
+C 0x4B68 0xE144: el trozo de abajo
+C 0x4B6C el trozo de abajo no esta vacio
+C 0x4B6D 0xE147: la prisa se ha acabado
+C 0x4B71 ya no es el principio de la fase
+C 0x4B7A en el vacio de antes de la fortaleza, el doble de deprisa
+L 0x4B7C prisa_un_paso
+C 0x4B7C 0xE146: pasos con prisa
+C 0x4B80 veinte pasos con prisa
+C 0x4B84 un paso mas con prisa
+L 0x4B86 prisa_se_acabo
+C 0x4B88 0xE147: la prisa se ha acabado
+B 0x4B8C ===== EL MANDO =====
+L 0x4B8C lee_mando 0xE009: arriba, abajo, izquierda, derecha, barra y GRAPH, a cero si estan apretados. El mando del puerto 1 se suma
+C 0x4B8C fila 8 del teclado
+C 0x4B93 cursor arriba
+C 0x4B95 suelto
+C 0x4B9A cursor abajo
+C 0x4B9C suelto
+C 0x4BA1 cursor izquierda
+C 0x4BA3 suelto
+C 0x4BA8 cursor derecha
+C 0x4BAA suelto
+C 0x4BAF la barra
+C 0x4BB1 suelta
+C 0x4BB6 fila 6
+C 0x4BBB GRAPH
+C 0x4BBD suelto
+C 0x4BC2 el valor para el registro 15
+C 0x4BC4 el puerto 1 del mando
+C 0x4BC9 sus seis entradas
+C 0x4BD0 las dos cosas juntas
+C 0x4BD1 0xE009: el mando de ahora
+C 0x4BD4 fila 7
+C 0x4BD9 STOP
+L 0x4BDF inercia Cuanto mas tiempo se empuja hacia un lado, mas tarda la nave en obedecer al siguiente
+C 0x4BDF 0xE009: el mando de ahora
+C 0x4BE3 solo las direcciones
+C 0x4BE5 nada apretado
+C 0x4BED 0xE00A: la direccion que se obedece
+C 0x4BF3 la misma direccion que antes?
+C 0x4BF6 0xE13E: la inercia que queda
+C 0x4BFA aun le queda inercia de la anterior
+C 0x4BFB 0xE009: el mando de ahora
+C 0x4BFE la direccion nueva
+L 0x4C01 inercia_a_cero
+C 0x4C02 0xE13D: cuadros empujando hacia el mismo lado
+L 0x4C06 misma_direccion
+C 0x4C06 0xE13E: la inercia que queda
+C 0x4C09 0xE13D: cuadros empujando hacia el mismo lado
+C 0x4C0C un cuadro mas
+C 0x4C0D menos de 40 cuadros
+C 0x4C11 dos pasos de inercia
+L 0x4C15 inercia_media
+C 0x4C15 hasta 80
+L 0x4C1D inercia_larga
+L 0x4C1F inercia_apunta
+C 0x4C1F 0xE13D: cuadros empujando hacia el mismo lado
+B 0x4C23 ===== LA NAVE =====
+B 0x4C23 Fichas de 16 bytes desde 0xE010: +0 Y, +1 X, +2 dibujo, +3 color, +4 estado, +5 descenso (0 arriba, 30 abajo), +6 lado (0 a 20), +9 recorrido, +A como estalla, +B a +E la explosion, +F existe.
+L 0x4C23 nave
+C 0x4C23 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4C26 bit 6: hay partida?
+C 0x4C29 bit 7: sin naves: al titulo?
+C 0x4C2C estallando
+C 0x4C2F saliendo
+C 0x4C32 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x4C35 bit 3: congelado al estallar la nave?
+C 0x4C38 la ficha de la nave
+C 0x4C3C su estado
+C 0x4C3F ya hay nave
+C 0x4C40 si: 0x4C96
+C 0x4C42 0xE030: la nave: Y
+C 0x4C45 nave nueva: las tres fichas
+C 0x4C48 36 bytes
+C 0x4C4B cuerpo, partes rojas y principio de la sombra
+C 0x4C4D 0xE00C: la fase, un bit por fase
+C 0x4C50 en el tunel
+C 0x4C54 la nave en contraluz: solo su contorno
+L 0x4C5E nave_con_sombra
+C 0x4C5E 0xE05F: la sombra existe
+C 0x4C63 0xE00C: la fase, un bit por fase
+C 0x4C66 las dos fases del espacio
+C 0x4C68 fuera del espacio
+C 0x4C69 en el espacio no hay sombra
+C 0x4C6B sin sombra
+D 0x4C72 0x4C96 nave_nueva Las 36 primeras casillas de sus tres fichas: cuerpo blanco (dibujo 00), partes rojas (04) y sombra (18) negra, 0x38 puntos mas abajo
+F 0x4C72 16,16,4
+L 0x4C96 nave_en_marcha
+C 0x4C96 sin color, la nave ya no se ve
+C 0x4C9D y su sombra tampoco
+L 0x4CA0 nave_mueve
+C 0x4CA0 si la fase se acaba, se va sola
+C 0x4CA3 sus disparos
+C 0x4CA6 la ficha de la nave
+C 0x4CAA 0xE00C: la fase, un bit por fase
+C 0x4CAD bit 6: el tunel?
+C 0x4CAF en el tunel cambia de color con la altura
+C 0x4CB2 0xE135: ritmo de la nave
+C 0x4CB5 un cuadro mas
+C 0x4CB6 un paso cada tres cuadros
+C 0x4CB9 aun no toca
+C 0x4CBC 0xE009: el mando de ahora
+C 0x4CC0 la direccion
+C 0x4CC3 0xE00A: la direccion que se obedece
+C 0x4CC9 la direccion no ha cambiado
+C 0x4CCB 0xE13E: la inercia que queda
+C 0x4CCF ni queda inercia
+C 0x4CD1 un paso menos de inercia
+C 0x4CD2 0xE13E: la inercia que queda
+C 0x4CD5 con inercia, la nave sigue la direccion de antes
+L 0x4CD9 nave_sin_combustible
+C 0x4CD9 0xE176: el combustible, de 0 a 16
+C 0x4CDC le queda un punto
+C 0x4CE0 abajo, apretado
+C 0x4CE2 y arriba, suelto: la nave cae
+L 0x4CE4 nave_obedece
+C 0x4CE7 sin tocar nada, la nave recta
+C 0x4CEA abajo
+C 0x4CEF arriba
+C 0x4CF4 izquierda
+C 0x4CF9 derecha
+C 0x4CFE 0xE033: la nave: color
+C 0x4D02 invisible, no dispara
+C 0x4D03 la barra
+C 0x4D08 GRAPH o un boton
+C 0x4D0E disparo suelto
+L 0x4D12 nave_baja
+C 0x4D12 cuanto ha bajado
+C 0x4D15 ya esta abajo
+C 0x4D1A baja un punto
+C 0x4D1D en la pantalla y en la altura; la sombra no se mueve
+C 0x4D23 el morro hacia abajo
+C 0x4D26 0xE139: la altura: de 40 a 10
+C 0x4D29 un punto menos en la regla
+C 0x4D2A 0xE139: la altura: de 40 a 10
+L 0x4D2E nave_sube
+C 0x4D2E la ficha de la nave
+C 0x4D32 cuanto ha bajado
+C 0x4D36 ya esta arriba
+C 0x4D39 uno menos: cuanto ha bajado
+C 0x4D3C uno menos: la Y
+C 0x4D42 el morro hacia arriba
+C 0x4D45 0xE139: la altura: de 40 a 10
+C 0x4D49 0xE139: la altura: de 40 a 10
+L 0x4D4D nave_izquierda
+C 0x4D4D la ficha de la nave
+C 0x4D51 su lado
+C 0x4D55 al borde
+C 0x4D56 el cuerpo
+C 0x4D59 a la ficha de las partes rojas
+C 0x4D5C las partes rojas
+C 0x4D5F a la de la sombra
+C 0x4D62 0xE00C: la fase, un bit por fase
+C 0x4D65 las dos fases del espacio
+C 0x4D67 en el espacio no hay sombra que mover
+L 0x4D68 paso_izquierda Ir de lado en esta perspectiva: dos puntos en X y uno en Y
+C 0x4D68 uno menos: el lado
+C 0x4D6B uno menos: la X
+C 0x4D6E uno menos: la X
+C 0x4D71 uno menos: la Y
+L 0x4D75 nave_derecha
+C 0x4D75 la ficha de la nave
+C 0x4D79 su lado
+C 0x4D7C al borde: 32 pasos
+C 0x4D7F el cuerpo
+C 0x4D85 las partes rojas
+C 0x4D8B 0xE00C: la fase, un bit por fase
+C 0x4D8E las dos fases del espacio
+C 0x4D90 en el espacio, nada mas
+L 0x4D91 paso_derecha
+C 0x4D91 uno mas: el lado
+C 0x4D94 uno mas: la X
+C 0x4D97 uno mas: la X
+C 0x4D9A uno mas: la Y
+B 0x4D9E ===== EL DISPARO =====
+L 0x4D9E dispara Uno por cada vez que se aprieta, y cuando se han contado cuatro pasos de tres cuadros con el boton apretado
+C 0x4D9E 0xE136: ritmo del disparo
+C 0x4DA1 un paso mas con el boton apretado
+C 0x4DA2 0xE136: ritmo del disparo
+C 0x4DA5 el cuarto
+C 0x4DA9 0xE136: ritmo del disparo
+C 0x4DAC 0xE17D: el disparo de este apreton ya ha salido
+C 0x4DB0 aun no ha soltado
+C 0x4DB1 desde ahora, hasta soltar
+C 0x4DB2 0xE17D: el disparo de este apreton ya ha salido
+C 0x4DB5 los cuatro disparos de la nave
+C 0x4DB9 hasta cuatro en el aire
+L 0x4DBB busca_disparo
+C 0x4DBB existe?
+C 0x4DC4 otra ficha
+C 0x4DC6 ya hay cuatro en el aire
+L 0x4DC7 disparo_nuevo
+C 0x4DC7 sale de donde esta la nave
+C 0x4DCA la Y
+C 0x4DCD 0xE031: la nave: X
+C 0x4DD0 la X
+C 0x4DD3 dibujo 1C, un trazo
+C 0x4DD7 color 15, blanco
+C 0x4DDB ya existe
+C 0x4DDF a su altura
+C 0x4DE2 cuanto ha bajado
+C 0x4DE5 0xE036: la nave: lado, de 0 a 20
+C 0x4DE8 el lado
+C 0x4DEB y con su recorrido
+C 0x4DEE lo que durara
+C 0x4DF3 suena: el disparo
+L 0x4DF7 disparos_avanzan
+C 0x4DF7 los cuatro disparos de la nave
+C 0x4DFB cuatro
+C 0x4DFE como estalla
+C 0x4E01 ha dado en algo
+C 0x4E04 existe?
+L 0x4E12 disparo_avanza
+C 0x4E12 fuera de la pantalla?
+C 0x4E15 ya no esta
+C 0x4E16 dos pasos por cuadro
+L 0x4E18 adelante B pasos hacia el fondo: X + 2, Y - 1
+C 0x4E18 el recorrido
+C 0x4E1B uno menos: la Y
+C 0x4E1E uno mas: la X
+C 0x4E21 uno mas: la X
+L 0x4E27 mira_si_sale Borra la ficha si llega al borde. Acarreo: sigue dentro
+C 0x4E27 su Y
+C 0x4E2B por arriba
+C 0x4E2E su X
+C 0x4E31 por la derecha
+L 0x4E37 nave_se_va Fin de fase: la nave vuela sola hasta salir por la derecha
+C 0x4E37 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4E3A bit 5: el terreno se ha acabado
+C 0x4E3D 0xE138: ritmo de la salida
+C 0x4E41 cada cuatro cuadros
+C 0x4E47 el misil, fuera
+C 0x4E49 el misil
+C 0x4E50 la segunda mitad del misil
+C 0x4E59 la ficha de la nave
+C 0x4E5D cuerpo, partes rojas y sombra
+C 0x4E5F 0xE00C: la fase, un bit por fase
+C 0x4E62 las dos fases del espacio
+C 0x4E66 en el espacio, sin sombra
+L 0x4E68 nave_se_va_ficha
+C 0x4E69 un solo paso
+C 0x4E6B hacia el fondo
+C 0x4E74 la ficha de la nave
+C 0x4E78 ha salido?
+C 0x4E7B aun se ve
+C 0x4E80 las partes rojas de la nave
+C 0x4E87 la sombra
+C 0x4E8E 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4E91 bit 3: a la fase siguiente
+C 0x4E93 silencio
+C 0x4E95 suena: silencio
+L 0x4E99 ficha_siguiente IY a la ficha siguiente (estropea DE)
+C 0x4E99 dieciseis bytes por ficha
+B 0x4EA0 ===== EL DIBUJO DE LA NAVE =====
+L 0x4EA0 nave_recta El dibujo segun la fase: en el espacio, mas pequeña cuanto mas baja; en el tunel, su contorno
+C 0x4EA0 la ficha de la nave
+C 0x4EA4 0xE00C: la fase, un bit por fase
+C 0x4EA7 en el espacio
+C 0x4EAB la ficha de la nave
+C 0x4EAF cuanto ha bajado
+C 0x4EB2 cerca
+C 0x4EB6 a media altura
+C 0x4EBA lejos: dibujos 38 y 3C
+L 0x4EBF nave_recta_cerca
+C 0x4EBF dibujos 00 y 04
+C 0x4EC2 0xE00C: la fase, un bit por fase
+C 0x4EC5 el tunel
+C 0x4EC9 dibujos 70 y 74
+L 0x4ECE nave_recta_media
+C 0x4ECE dibujos 20 y 24
+L 0x4ED1 nave_recta_pone
+C 0x4ED1 el dibujo
+C 0x4ED4 el dibujo de su segunda ficha
+L 0x4ED8 nave_morro_arriba Lo mismo, subiendo: 08 y 0C, 28 y 2C, 40 y 44, o 78 y 7C
+C 0x4ED8 la ficha de la nave
+C 0x4EDC 0xE00C: la fase, un bit por fase
+C 0x4EDF las dos fases del espacio
+C 0x4EE3 cuanto ha bajado
+C 0x4EEE lejos
+L 0x4EF3 nave_arriba_cerca
+C 0x4EF6 0xE00C: la fase, un bit por fase
+C 0x4EFD en el tunel
+L 0x4F02 nave_arriba_media
+L 0x4F05 nave_arriba_pone
+C 0x4F05 el dibujo
+C 0x4F08 el dibujo de su segunda ficha
+L 0x4F0C nave_morro_abajo Bajando: 10 y 14, 30 y 34, 48 y 4C, u 80 y 84
+C 0x4F0C la ficha de la nave
+C 0x4F10 0xE00C: la fase, un bit por fase
+C 0x4F13 las dos fases del espacio
+C 0x4F17 cuanto ha bajado
+C 0x4F22 lejos
+L 0x4F27 nave_abajo_cerca
+C 0x4F2A 0xE00C: la fase, un bit por fase
+C 0x4F31 en el tunel
+L 0x4F36 nave_abajo_media
+L 0x4F39 nave_abajo_pone
+C 0x4F39 el dibujo
+C 0x4F3C el dibujo de su segunda ficha
+B 0x4F40 ===== LAS DOS BARRAS =====
+L 0x4F40 barra_altura La regla no cambia de caracteres: cambian los COLORES de los caracteres 21 a 29, linea a linea
+C 0x4F40 los colores del caracter 21, primer tercio
+C 0x4F46 segundo tercio
+C 0x4F4C tercero
+L 0x4F4F barra_altura_tercio
+C 0x4F4F 0xE139: la altura: de 40 a 10
+C 0x4F55 lo que falta hasta arriba
+C 0x4F5B en negro sobre blanco
+C 0x4F60 la altura, leida otra vez: si la interrupcion la ha cambiado, se pinta un byte de mas, en el color del caracter 2A
+C 0x4F64 y el resto, en blanco sobre negro
+C 0x4F66 sigue por donde iba
+L 0x4F6B combustible
+C 0x4F6B 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x4F6E la nave ya se va: no gasta
+C 0x4F71 0xE03A: la nave: como estalla
+C 0x4F75 ni estallando
+C 0x4F78 0xE176: el combustible, de 0 a 16
+C 0x4F7B dos puntos por casilla
+C 0x4F7F hay medio punto suelto
+C 0x4F83 L: sobra medio
+L 0x4F85 barra_casillas
+C 0x4F89 cuantas casillas
+C 0x4F8A fila 5, columna 2 de la pantalla
+C 0x4F8D casillas llenas
+C 0x4F8F las llenas
+C 0x4F94 y media, si toca
+C 0x4F97 el puerto de datos del VDP
+C 0x4F9B media casilla de combustible (4A)
+L 0x4FA2 barra_sin_media
+C 0x4FA3 el puerto de datos del VDP
+C 0x4FA7 un hueco
+L 0x4FAC barra_la_f
+C 0x4FAC la F del final
+C 0x4FAF ahi se va a escribir
+C 0x4FB3 el puerto de datos del VDP
+C 0x4FB7 la F (46)
+C 0x4FBD 0xE172: vueltas hasta gastar un punto
+C 0x4FC0 vueltas hasta el punto siguiente
+C 0x4FC1 todavia no
+C 0x4FC2 0xE00C: la fase, un bit por fase
+C 0x4FC5 en el espacio y en el tunel
+C 0x4FC9 en la fortaleza, el ritmo de la ronda
+L 0x4FCE gasto_espacio
+C 0x4FCE 0xE174: vueltas por punto en el espacio
+L 0x4FD1 gasto_apunta
+C 0x4FD1 0xE172: vueltas hasta gastar un punto
+C 0x4FD4 0xE00C: la fase, un bit por fase
+C 0x4FD7 el espacio y el tunel
+C 0x4FDB 0xE144: el trozo de abajo
+C 0x4FDF sobre el vacio no se gasta
+L 0x4FE0 gasta_un_punto
+C 0x4FE0 0xE176: el combustible, de 0 a 16
+C 0x4FE5 quedan menos de seis
+C 0x4FE8 la alarma
+C 0x4FEA suena: la alarma del combustible
+L 0x4FEE deposito_vacio Queda un punto: se cae, y al tocar el suelo estalla
+C 0x4FEF la primera casilla
+C 0x4FF2 ahi se va a escribir
+C 0x4FF6 el puerto de datos del VDP
+C 0x4FFA media casilla de combustible (4A)
+C 0x5000 0xE035: la nave: cuanto ha bajado, de 0 a 30
+C 0x5003 abajo del todo
+C 0x5006 estalla
+C 0x5008 0xE03A: la nave: como estalla
+B 0x500C ===== EL TERRENO =====
+B 0x500C El suelo son tiras de 41 casillas, y cada una se pinta una fila mas abajo y dos casillas mas a la izquierda que la anterior. Para correr no se desplaza nada: se vuelven a pintar las 22 tiras, empezando una mas adelante. De ahi salen los 16 puntos de lado y 8 de alto de cada paso.
+L 0x500C paso_del_terreno
+C 0x500C 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x500F bit 5: la nave se va?
+C 0x5011 la nave se esta yendo
+C 0x5012 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x5015 bit 7: el robot?
+C 0x5017 el robot manda
+C 0x5018 la lista de trozos de esta fase
+C 0x501B 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x501E bit 0: que la interrupcion no mire una pantalla a medias
+C 0x5020 donde va cada tira
+C 0x5024 las pinta
+C 0x5027 0xE142: tiras que faltan, de 22 a 1
+C 0x502A una tira menos
+C 0x502B 0xE142: tiras que faltan, de 22 a 1
+C 0x502E se han pasado las 22
+C 0x5031 acaba de entrar un trozo
+C 0x5034 la lista, otra vez
+C 0x5037 su X
+C 0x503A FF: no hay mas
+L 0x5040 trozo_acabado
+C 0x5040 22 tiras otra vez
+C 0x5042 0xE142: tiras que faltan, de 22 a 1
+C 0x5045 0xE143: puesto en la lista de trozos
+C 0x5048 y el trozo siguiente
+C 0x5049 0xE143: puesto en la lista de trozos
+L 0x504D pinta_terreno
+C 0x504D IY: el trozo de abajo; detras va el de arriba
+C 0x5050 0xE142: tiras que faltan, de 22 a 1
+C 0x5053 solo se ve uno
+C 0x5057 el de arriba, que esta entrando
+C 0x505A el trozo que entra
+C 0x505B 0xE144: el trozo de abajo
+C 0x505E para saber que hay en pantalla (0x571C y 0x666D)
+C 0x5061 donde empieza en la ROM
+C 0x5064 0xE142: tiras que faltan, de 22 a 1
+C 0x5068 41 casillas por tira
+L 0x506B salta_tiras
+C 0x506E 0xE142: tiras que faltan, de 22 a 1
+C 0x5072 las que faltan hasta 22
+C 0x5077 su parte
+L 0x507A terreno_de_abajo
+C 0x507A el trozo por el que se va pasando
+C 0x507D y se apunta el que se deja atras
+C 0x507E 0xE144: el trozo de abajo
+C 0x5084 0xE142: tiras que faltan, de 22 a 1
+C 0x5088 sus tiras, debajo de las otras
+C 0x508B rayos y barreras que salen con el terreno
+C 0x508E 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x5091 bit 0, fuera: el terreno a medio pintar
+C 0x5093 los crateres
+L 0x5096 terreno_acabado
+C 0x5096 0xE00C: la fase, un bit por fase
+C 0x5099 la ultima fortaleza
+C 0x509D 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x50A0 sale el robot
+L 0x50A3 terreno_acabado_normal
+C 0x50A3 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x50A6 la nave se va
+D 0x50A9 0x50BC trozo_cero_sin_uso Programa: quietos todos y al primer trozo. Nadie salta aqui ni hay ninguna palabra 50A9 en la ROM
+L 0x50BC lista_de_la_fase
+C 0x50BC 0xE00C: la fase, un bit por fase
+C 0x50BF primera fortaleza
+C 0x50C6 0xE140: la lista de trozos de la fase
+L 0x50CA lista_segunda
+C 0x50CA bit 3: segunda fortaleza?
+C 0x50D1 0xE140: la lista de trozos de la fase
+L 0x50D5 lista_tercera
+C 0x50D5 bit 5: tercera fortaleza, la de la puerta?
+C 0x50DC 0xE140: la lista de trozos de la fase
+L 0x50E0 lista_cuarta
+C 0x50E0 bit 7: cuarta fortaleza, la del robot?
+C 0x50E6 0xE140: la lista de trozos de la fase
+L 0x50EA trozo_actual IY = la lista mas el numero de trozo
+C 0x50EE por que puesto va
+L 0x50F7 direccion_trozo HL = las tiras del trozo B
+C 0x50FC el cero es el vacio: da igual
+C 0x5102 el primero
+L 0x5106 direccion_calcula
+C 0x5106 902 bytes por trozo: 22 x 41
+C 0x5109 empieza en cero
+C 0x510C el trozo 1 esta al principio
+L 0x510D direccion_suma
+C 0x5114 mas el principio de los mapas
+L 0x5116 pinta_tiras B tiras desde HL, en los sitios de IX
+C 0x5116 la tira
+C 0x5118 la Y
+C 0x511B la X
+C 0x511E donde empieza en la pantalla
+C 0x5123 casillas que quedan fuera por la izquierda
+C 0x5127 y las que se ven
+C 0x512A 0xE144: el trozo de abajo
+C 0x512D trozo cero
+C 0x5131 28 espacios
+C 0x5134 la tira
+C 0x5139 el sitio siguiente
+C 0x513E y la tira siguiente
+C 0x5141 41 bytes mas alla
+C 0x5142 las que tocan
+D 0x5145 0x519D sitios Los sitios de las 22 tiras: direccion en la VRAM, casillas que se saltan y casillas que se ven
+F 0x5145 w1,2
+D 0x519D 0x519E sitios_fin El cero que cierra la lista (0x5D8C)
+D 0x519E 0x51A6 fortaleza_1 Vacio, trozos 7, 2, 3, 4 y 8, y vacio. FF: no hay mas
+F 0x519E 8
+D 0x51A6 0x51AE fortaleza_2 Vacio, 7, 2, 5, 3 y 8, y vacio
+F 0x51A6 8
+D 0x51AE 0x51B6 fortaleza_3 Vacio, 7, 2, 4, 5, 3 y 1: acaba en el edificio rojo de la puerta
+F 0x51AE 8
+D 0x51B6 0x51BC fortaleza_4 Vacio, 7, 5, 4 y 6: acaba en el suelo de hexagonos, donde espera el robot
+F 0x51B6 6
+D 0x51BC 0x51D7 tira_vacia 27 espacios: la tira mas larga que se ve
+F 0x51BC 27
+B 0x51D7 ===== LOS CRATERES =====
+B 0x51D7 Lo destruido se tapa con cuatro casillas de crater. Como el terreno se vuelve a pintar entero desde la ROM en cada paso, hay que volver a taparlo cada vez: diez fichas de tres bytes en 0xE150.
+L 0x51D7 crateres_corren
+C 0x51D7 las diez
+C 0x51DD su Y
+C 0x51E0 en uso?
+C 0x51E2 las que se usan
+C 0x51E6 tres bytes cada una
+L 0x51EE crater_corre
+C 0x51EE la X
+C 0x51F1 el dibujo
+C 0x51F4 una fila mas abajo y dos casillas a la izquierda
+C 0x51F7 30 mas: una fila abajo y dos casillas atras
+C 0x51F9 la X
+C 0x51FC el dibujo
+C 0x5200 las ultimas filas de la pantalla
+C 0x5202 no
+C 0x5204 la parte baja de la direccion
+C 0x5207 entero
+C 0x520B ya no se ve
+C 0x520E solo le queda la fila de arriba
+C 0x5211 las dos casillas de arriba
+L 0x521A crater_entero
+C 0x521A las cuatro casillas del crater
+C 0x521D dos por dos
+C 0x5222 ahi se va a escribir
+C 0x5225 tiempo para el VDP
+C 0x5227 una fila
+C 0x522E la de debajo
+L 0x5234 crater_se_sale
+C 0x5234 la X
+C 0x5237 el dibujo
+C 0x523D solo en las ocho filas de abajo
+C 0x523F en la mitad izquierda de la fila?
+C 0x5241 no: en la mitad derecha se deja
+C 0x5246 y en sus dos primeras casillas
+C 0x5247 se borra: por ahi esta la regla de la altura
+L 0x5251 crater_libre
+C 0x5251 la Y
+C 0x5255 la X
+C 0x5259 dibujo 00
+D 0x525E 0x5267 ceros Nueve ceros para tapar bordes
+F 0x525E 9
+L 0x5267 pinta_crater
+C 0x526A dos por dos
+L 0x5272 limpia_bordes En las fortalezas, dos columnas en negro: por ellas asomarian las tiras
+C 0x5272 0xE00C: la fase, un bit por fase
+C 0x5275 las cuatro fortalezas
+C 0x5277 solo en las fortalezas
+C 0x527B abajo a la izquierda, una casilla de ancho y cinco de alto
+C 0x5281 en negro
+C 0x5284 y arriba a la derecha, nueve
+C 0x528A fila 5, columna 30 de la pantalla
+B 0x5290 ===== LOS CAÑONES =====
+B 0x5290 Ningun cañon tiene ficha: el juego mira en unos sitios fijos de la pantalla si acaba de llegar alguno.
+L 0x5290 canones_de_frente Los que disparan hacia el jugador (caracteres AB y AD): tres zonas de 2 x 5 casillas
+C 0x5290 lo que se resta para saber su lado
+C 0x5292 donde empieza la zona
+C 0x5298 la segunda
+C 0x529A fila 14, columna 12 de la pantalla
+C 0x52A0 y la tercera
+C 0x52A2 fila 16, columna 8 de la pantalla
+L 0x52A5 canon_busca
+C 0x52A5 0xE171: la referencia de la zona
+C 0x52A9 cinco filas
+L 0x52AB canon_fila
+C 0x52AB de dos casillas
+L 0x52AD canon_casilla
+C 0x52AD que hay
+C 0x52B0 la esquina de arriba del cañon
+C 0x52B4 o la de abajo
+C 0x52B8 la casilla de al lado
+C 0x52BB la fila siguiente
+C 0x52C3 no hay ninguno
+L 0x52C5 canon_por_abajo
+C 0x52C5 la esquina de arriba esta una fila antes
+L 0x52CD canon_hueco Una ficha libre entre las tres de las balas de frente
+C 0x52CD las tres balas de frente
+C 0x52D5 existe?
+C 0x52D9 libre
+C 0x52E2 las tres ocupadas
+L 0x52E3 canon_dispara
+C 0x52E3 segun la ronda, unas veces si y otras no
+C 0x52E7 su ruido
+C 0x52E9 suena: disparo del enemigo
+C 0x52EC de casilla a puntos
+C 0x52EF un trazo
+C 0x52F3 color 15, blanco
+C 0x52F7 ya existe
+C 0x52FB por el suelo
+C 0x52FF y su lado
+L 0x5302 canones_de_lado Los que disparan a los lados (5C y 5D, FC y FE): dos zonas de dos casillas
+C 0x5302 las balas que hay, con el terreno
+C 0x5305 los tres enemigos, o el robot
+C 0x5309 la zona de la izquierda
+C 0x530C izquierda
+C 0x5310 mira
+C 0x5313 la de la derecha
+L 0x531A lado_busca
+C 0x531A 0xE171: la referencia de la zona
+C 0x531D dos casillas
+L 0x531F lado_casilla
+C 0x531F que hay
+C 0x5322 uno que apunta a la derecha
+C 0x532A uno que apunta a la izquierda
+C 0x5332 tres filas mas abajo y siete casillas mas alla
+C 0x5337 0xE171: la referencia de la zona
+C 0x533A y dos puntos menos de lado
+C 0x533C 0xE171: la referencia de la zona
+C 0x5341 no hay ninguno
+L 0x5342 lado_por_la_otra
+C 0x5342 una casilla antes
+L 0x5345 lado_a_la_derecha
+C 0x5345 0xE171: la referencia de la zona
+C 0x534A 0xE171: la referencia de la zona
+L 0x534D lado_a_la_derecha_mira
+C 0x534D donde esta la nave
+C 0x5352 en que zona se ha encontrado
+C 0x5358 solo dispara si la nave esta hacia donde apunta
+L 0x535B lado_derecha_otra
+L 0x535F lado_derecha_si
+C 0x535F 1: la bala va a la derecha
+L 0x5363 lado_por_la_otra_2
+L 0x5366 lado_a_la_izquierda
+C 0x5366 0xE171: la referencia de la zona
+C 0x536B 0xE171: la referencia de la zona
+L 0x536E lado_a_la_izquierda_mira
+C 0x536E donde esta la nave
+L 0x537C lado_izquierda_otra
+L 0x5380 lado_izquierda_si
+C 0x5380 2: va a la izquierda
+L 0x5382 lado_hueco Una ficha libre entre las tres de enemigos
+C 0x5384 existe?
+C 0x5388 libre
+C 0x5391 las tres ocupadas
+L 0x5392 lado_dispara
+C 0x5392 segun la ronda
+C 0x5396 hacia donde va
+C 0x539B suena: disparo del enemigo
+C 0x53A1 un trazo atravesado
+C 0x53A5 color 15, blanco
+C 0x53A9 ya existe
+C 0x53AD por el suelo
+C 0x53B1 la cuenta
+C 0x53B5 estado 2: bala de lado
+L 0x53BC balas_de_lado
+C 0x53BC los tres enemigos, o el robot
+L 0x53C2 balas_de_lado_una
+C 0x53C2 en uso?
+L 0x53CF bala_de_lado
+C 0x53CF su estado
+C 0x53D4 solo las de este tipo
+C 0x53D5 una vuelta mas
+C 0x53D8 la cuenta
+C 0x53DB cada dos vueltas
+C 0x53DE la cuenta
+C 0x53E2 el rumbo o el ritmo
+C 0x53E5 a la derecha?
+C 0x53E8 a la derecha
+C 0x53EB su lado
+C 0x53EE hasta el borde
+C 0x53F1 se borra
+L 0x53F4 bala_a_la_izquierda
+C 0x53F4 a la izquierda
+C 0x53F7 su lado
+C 0x53FB hasta el otro borde
+L 0x53FF balas_con_el_terreno Las balas de lado tambien se mueven con el suelo
+C 0x53FF los tres enemigos, o el robot
+L 0x5405 balas_con_el_terreno_una
+C 0x5405 su estado
+C 0x540C existe?
+B 0x5419 ===== LOS SILOS =====
+L 0x5419 silos Tres zonas de la pantalla; en cada una solo sale el cohete si la nave esta en ese tercio
+C 0x5419 los cohetes que ya hay, con el terreno
+C 0x541C el lado de la nave
+C 0x5421 la zona de la izquierda
+C 0x5424 mira la zona
+C 0x5427 hay silo
+C 0x542C la del centro
+C 0x5437 la de la derecha
+L 0x5441 silo_busca Acarreo: hay un silo (4B o 4E) en las 2 x 5 casillas desde DE
+C 0x5441 0xE171: la referencia de la zona
+C 0x5445 cinco filas
+L 0x5447 silo_fila
+C 0x5447 de dos casillas
+L 0x5449 silo_casilla
+C 0x5449 que hay
+C 0x544C su mitad izquierda
+C 0x5450 su mitad derecha
+C 0x5454 la casilla de al lado
+C 0x5458 la fila siguiente
+C 0x5463 ninguno
+L 0x5466 silo_por_la_derecha
+L 0x5467 silo_si
+C 0x5468 el silo
+L 0x546A silo_izquierda
+C 0x546D la nave no esta en este tercio
+L 0x5470 silo_centro
+L 0x5479 silo_derecha
+L 0x547D silo_lanza
+C 0x547D los tres enemigos, o el robot
+L 0x5483 silo_hueco
+C 0x5483 existe?
+C 0x5487 libre
+L 0x5491 silo_cohete
+C 0x5491 segun la ronda
+C 0x5494 esta vez no
+C 0x5495 donde sale
+C 0x5498 su Y
+C 0x549B ocho puntos mas arriba
+C 0x549D la Y
+C 0x54A0 primero, el polvo
+C 0x54A4 color 15, blanco
+C 0x54A8 desde el suelo
+C 0x54AC un punto cada dos vueltas
+C 0x54B0 cuanto dura el polvo: 14 vueltas en la partida
+C 0x54B5 la cuenta
+C 0x54B8 y con lo que se recarga
+C 0x54BC ya existe
+C 0x54C0 estado 1: cohete
+L 0x54C4 calcula_lado El lado (+6) desde la Y, la referencia de la zona y la X
+C 0x54C4 0xE171: la referencia de la zona
+C 0x54C8 su Y
+C 0x54CB cuanto mas abajo, mas a la derecha
+C 0x54CD el medio paso de las columnas impares
+C 0x54D3 como mucho, el borde
+L 0x54D9 calcula_lado_pone
+C 0x54D9 el lado
+L 0x54DD casilla_a_puntos De la direccion DE de la VRAM a la Y y la X de la ficha
+C 0x54DD el principio de la tabla de nombres
+C 0x54E1 filas y columnas
+C 0x54E2 la distancia
+C 0x54E6 entre cuatro: ocho puntos por fila
+C 0x54EE quita los bits de la columna
+C 0x54F1 la fila, por ocho
+C 0x54F5 por ocho
+C 0x54FA la columna, por ocho
+L 0x54FE cohetes
+C 0x54FE los tres enemigos, o el robot
+L 0x5504 cohetes_uno
+C 0x5504 existe?
+L 0x5511 cohete
+C 0x5511 su estado
+C 0x5516 solo los cohetes
+C 0x5517 como estalla
+C 0x551B ya le han dado
+C 0x551C la cuenta
+C 0x551F todavia es polvo?
+C 0x5522 menos polvo
+C 0x5525 que cambia de color
+C 0x5529 el color
+L 0x552D cohete_sube
+C 0x552D el cohete
+C 0x5531 tambien cambia de color
+C 0x5535 el color
+C 0x5538 una vuelta mas
+C 0x553B y con lo que se recarga
+C 0x553E el rumbo o el ritmo
+C 0x5541 cuando toca
+C 0x5542 y con lo que se recarga
+C 0x5546 un punto hacia arriba
+C 0x5549 uno menos: cuanto ha bajado
+C 0x554C cuanto ha bajado
+C 0x554F ha pasado por encima de todo
+C 0x5552 se deshace solo
+L 0x5557 cohetes_con_el_terreno
+C 0x5557 los tres enemigos, o el robot
+L 0x555D cohetes_con_el_terreno_uno
+C 0x555D su estado
+C 0x5564 existe?
+L 0x5571 con_el_terreno Mueve la ficha con el suelo y la borra si sale
+C 0x5574 su Y
+C 0x5577 por abajo
+C 0x557C su X
+C 0x557F por la izquierda
+B 0x5585 ===== RAYOS Y BARRERAS DE LOS MUROS =====
+L 0x5585 trampas_de_los_muros Mira tres sitios de la pantalla por si acaba de entrar un muro
+C 0x5585 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x5588 bit 5: demostracion?
+C 0x558A en la demostracion no salen
+C 0x558B 0xE014: estado de la primera ficha de trampas
+C 0x558F ya hay una
+C 0x5591 el muro partido del trozo 4 (caracter 50)
+C 0x5594 que hay ahi
+C 0x559B el muro del trozo 5 (caracter E2)
+C 0x55A5 los muros de los trozos 7 y 8 (caracter E5): a la entrada y a la salida de la fortaleza
+C 0x55AF 0xE007: la ronda
+C 0x55B2 en las rondas 1 y 2...
+C 0x55B6 desde la ronda 3, un rayo quieto
+C 0x55BC 16 bytes
+C 0x55BF una sola ficha
+L 0x55C2 trampa_muro_facil
+C 0x55C2 ...un bloque de muro
+C 0x55C8 32 bytes
+C 0x55CB las dos fichas
+L 0x55CF trampa_rayo_movil
+C 0x55CF los rayos que cruzan
+C 0x55D0 las dos fichas de trampas, o el satelite
+C 0x55D6 32 bytes
+C 0x55DC su ruido
+C 0x55DE suena: los rayos
+L 0x55E2 trampa_hueco
+C 0x55E2 0xE035: la nave: cuanto ha bajado, de 0 a 30
+C 0x55E7 si no se vuela bajo, nada
+C 0x55E8 un bloque cierra el hueco
+C 0x55EE 32 bytes
+L 0x55F5 trampas_corren
+C 0x55F5 las dos fichas de trampas, o el satelite
+C 0x55F9 la primera, con el terreno
+C 0x55FC la segunda ficha de trampas
+C 0x5600 su estado
+C 0x5604 solo tiene una ficha
+L 0x5605 ficha_corre El paso del suelo: 8 puntos abajo y 16 a la izquierda
+C 0x5605 su Y
+C 0x560A la Y
+C 0x560D su X
+C 0x5612 la X
+C 0x5615 su X
+C 0x5618 al llegar a la regla
+C 0x561A se borra
+D 0x561E 0x563E tr_muro Dos fichas: el bloque de muro (dibujos A0 y A4), para el muro
+F 0x561E 16
+D 0x563E 0x565E tr_hueco El mismo bloque, en el hueco del muro partido
+F 0x563E 16
+D 0x565E 0x566E tr_rayo Un rayo quieto (9C): +7 vale 1
+F 0x565E 16
+D 0x566E 0x568E tr_rayo_movil Dos rayos que cruzan (98 y 9C): +7 vale 2
+F 0x566E 16
+L 0x568E rayos Se mueven en la interrupcion: tres pasos por cuadro
+C 0x568E 0xE00C: la fase, un bit por fase
+C 0x5691 las cuatro fortalezas
+C 0x5693 solo en las fortalezas
+C 0x5694 las dos fichas de trampas, o el satelite
+C 0x569B la segunda ficha de trampas
+L 0x569F rayo
+C 0x569F su estado
+C 0x56A4 el rumbo o el ritmo
+C 0x56A8 un bloque de muro: quieto
+C 0x56AB el que cruza
+C 0x56AD parpadea entre dos dibujos
+C 0x56AF una de cada dos veces
+C 0x56B3 dibujo 98
+C 0x56B8 dibujo 9C
+L 0x56BD rayo_cruza
+C 0x56BD de color al azar
+C 0x56C1 el color
+C 0x56C4 tres pasos a la derecha
+C 0x56CD su lado
+C 0x56D0 hasta el lado 30
+C 0x56D3 y vuelve al 8
+L 0x56D6 rayo_vuelve
+C 0x56DB su X
+C 0x56DE la nave ya lo ha pasado
+C 0x56E3 su X
+C 0x56E6 fuera por la derecha
+B 0x56EC ===== EL MISIL QUE PERSIGUE =====
+L 0x56EC misil
+C 0x56EC la nave
+C 0x56F0 la ficha del misil
+C 0x56F4 como estalla
+C 0x56F8 derribado
+C 0x56F9 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x56FC con el robot, sin contar: lo lanza el
+C 0x5700 toca lanzarlo?
+C 0x5703 bit 0: sale
+L 0x570A misil_en_vuelo
+C 0x570A bit 1: persigue
+C 0x5711 bit 2: se va de largo
+C 0x5718 su segunda mitad
+L 0x571C misil_cuenta El castigo por volar alto: 111 vueltas seguidas arriba (unos cuatro segundos) y sale
+C 0x571C 0xE148: vueltas volando alto
+C 0x5723 ya hay uno
+C 0x572B solo si los dos trozos en pantalla son 2, 3 o 4
+C 0x5733 0xE145: el trozo de arriba
+C 0x573B cuanto ha bajado
+C 0x573E ha bajado 30 puntos o mas, de 48: a salvo
+L 0x5742 misil_cuenta_cero
+L 0x5745 misil_cuenta_uno
+C 0x5747 111
+C 0x574C que salga
+L 0x5751 misil_trozo Z: en este trozo no
+L 0x5763 misil_sale
+C 0x5766 sus dos fichas
+C 0x5770 sin impactos
+C 0x577B su ruido
+C 0x577D suena: el misil
+D 0x5781 0x57A1 misil_nuevo El misil (90) y su segunda mitad (94). Sale del suelo, al fondo
+F 0x5781 16
+L 0x57A1 misil_persigue
+C 0x57A5 su blanco: la altura de la nave
+C 0x57A8 0xE10C
+C 0x57AB el lado de la nave
+C 0x57AE y con lo que se recarga
+C 0x57B1 y la distancia cero
+C 0x57B5 un paso hacia alli
+L 0x57BF misil_cerca
+C 0x57BF el rumbo o el ritmo
+C 0x57C2 ha llegado a distancia cero?
+C 0x57C3 aun esta lejos
+C 0x57C5 ya no gira: sigue recto
+L 0x57CD misil_techo
+C 0x57CD 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x57D0 bit 7: el robot?
+C 0x57D2 el del robot no
+C 0x57D3 cuanto ha bajado
+C 0x57D6 el otro no baja de 28
+C 0x57D9 cuanto ha bajado
+L 0x57DE misil_de_largo
+C 0x57DE hacia el jugador, sin girar
+C 0x57E1 dos a la izquierda
+C 0x57E4 y dos a la izquierda
+C 0x57E7 hasta llegar a la columna cero
+C 0x57EC la primera ficha
+C 0x57EF y su segunda mitad
+L 0x57F7 misil_segunda_mitad
+C 0x57F7 existe?
+C 0x57FC alterna dos colores
+C 0x5802 blanco
+L 0x580A misil_color
+C 0x580A rojo
+L 0x5810 misil_color_pone
+C 0x5810 el color de su segunda ficha
+C 0x5813 a la misma altura
+C 0x5816 la Y de la segunda ficha
+C 0x5819 su X
+C 0x581C y 16 puntos a la derecha
+C 0x581E la X de la segunda ficha
+B 0x5822 ===== LOS CAZAS DEL ESPACIO =====
+L 0x5822 cazas Primera fase del espacio y tunel: tres a la vez, dieciseis en total
+C 0x5822 si hay sitio y toca, uno nuevo
+C 0x5825 y mueve los que hay
+L 0x5828 caza_nuevo
+C 0x5828 los tres enemigos, o el robot
+C 0x582C tres fichas
+C 0x582E existe?
+C 0x5832 una libre
+C 0x5839 las tres ocupadas
+L 0x583A caza_sale
+C 0x583A 0xE13A: enemigos que han salido en la fase
+C 0x583E ya han salido los dieciseis
+C 0x5843 una de cada dieciseis veces, no sale
+C 0x584A uno mas
+C 0x584B por diez: los bytes de cada salida
+C 0x584D por diez: x 2, x 4, mas x 2
+C 0x5853 una de quince al azar
+C 0x585A los diez bytes
+C 0x585F existe
+C 0x5863 su dibujo
+C 0x5866 0xE00C: la fase, un bit por fase
+C 0x5869 en el tunel el color va con la altura
+C 0x586D color al azar...
+C 0x5871 ...pero no transparente ni negro
+L 0x5877 caza_color
+C 0x5877 el color
+L 0x587A caza_espera
+C 0x587A lo que tarda en girar
+C 0x587E la salida ya lo trae
+C 0x5881 8, 16, 24... hasta 56
+C 0x5886 y nunca cero
+L 0x5888 caza_espera_pone
+C 0x5888 el estado
+D 0x588C 0x5922 salidas Quince salidas de diez bytes: Y, X, dibujo, color, espera, descenso, lado, rumbos que quedan, descenso y lado de destino
+F 0x588C 10
+L 0x5922 se_acabaron Han salido todos; si ya no queda ninguno, la nave se va
+C 0x5922 los tres enemigos, o el robot
+L 0x5928 se_acabaron_mira
+C 0x5928 existe?
+C 0x592C aun queda alguno
+C 0x5932 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x5935 bit 5: fin de la fase
+L 0x5938 cazas_mueven
+C 0x5938 sus balas
+C 0x593B los tres enemigos, o el robot
+C 0x593F 0xE137: ritmo de los cazas
+C 0x5942 un cuadro mas
+C 0x5944 cada dos vueltas
+L 0x594B cazas_mueven_uno
+C 0x594C existe?
+L 0x595A caza
+C 0x595A su tamaño, segun la altura
+C 0x595D su color
+C 0x5960 su estado
+C 0x5964 ya ha esperado
+C 0x5966 mientras, viene de frente: dos pasos
+C 0x5969 otro paso
+L 0x596C caza_maniobra Cumple sus rumbos de uno en uno
+C 0x596C bit 0: subir
+C 0x5972 bit 1: bajar
+C 0x5978 bit 2: izquierda
+C 0x597E bit 3: derecha
+L 0x5984 viene_de_frente
+C 0x5984 uno menos: el estado
+L 0x5987 paso_al_frente X - 2, Y + 1: hacia el jugador
+C 0x5987 uno mas: la Y
+C 0x598A uno menos: la X
+C 0x598D uno menos: la X
+C 0x5990 y si sale, se borra
+L 0x5993 caza_sube
+C 0x5993 cuanto ha bajado
+C 0x5996 lo que falta
+C 0x5999 ha llegado
+C 0x599B uno menos: cuanto ha bajado
+C 0x599E uno menos: la Y
+L 0x59A2 caza_sube_fin
+C 0x59A6 al cambiar de rumbo, dispara
+L 0x59A8 caza_baja
+C 0x59A8 cuanto ha bajado
+C 0x59AB lo que falta
+C 0x59B0 uno mas: cuanto ha bajado
+C 0x59B3 uno mas: la Y
+L 0x59B7 caza_baja_fin
+L 0x59BD caza_izquierda
+C 0x59BD su lado
+C 0x59C0 su recorrido
+L 0x59C8 caza_izquierda_fin
+L 0x59CE caza_derecha
+C 0x59CE su lado
+C 0x59D1 su recorrido
+L 0x59D9 caza_derecha_fin
+L 0x59DD enemigo_dispara IY, quien dispara
+C 0x59DF las tres balas de frente
+L 0x59E6 enemigo_dispara_hueco
+C 0x59E6 existe?
+C 0x59EC el hueco siguiente
+C 0x59F0 no quedan
+L 0x59F1 enemigo_dispara_si
+C 0x59F1 segun la ronda
+C 0x59F4 esta vez no
+C 0x59F5 como estalla
+C 0x59F9 esta estallando
+C 0x5A00 sale de su sitio, a su altura y su lado
+C 0x5A03 Y, X, dibujo, color, estado, altura y lado
+C 0x5A05 un trazo
+C 0x5A09 ya existe
+C 0x5A0D gris
+B 0x5A12 ===== LAS BALAS DE FRENTE =====
+L 0x5A12 balas_de_frente
+C 0x5A12 las tres balas de frente
+L 0x5A18 balas_de_frente_una
+C 0x5A18 existe?
+L 0x5A25 bala_de_frente
+C 0x5A25 dos pasos por vuelta
+C 0x5A28 el segundo paso
+L 0x5A2B dentro_o_fuera
+C 0x5A2B su Y
+C 0x5A2E por abajo
+C 0x5A32 su X
+C 0x5A35 por la izquierda
+C 0x5A37 dentro
+L 0x5A38 fuera
+B 0x5A3B ===== TAMAÑO Y COLOR SEGUN LA ALTURA =====
+L 0x5A3B tamano Cuanto mas bajo vuela, mas pequeño: es lo que da la profundidad en el espacio
+C 0x5A3B como estalla
+C 0x5A3F esta estallando
+C 0x5A40 0xE00C: la fase, un bit por fase
+C 0x5A46 en el tunel no cambia
+C 0x5A47 su altura
+C 0x5A4A alto
+C 0x5A4E a medias
+C 0x5A52 bajo: caza 58
+C 0x5A59 o platillo 64
+L 0x5A5D tamano_alto
+C 0x5A5D caza 50
+C 0x5A64 platillo 5C
+L 0x5A68 tamano_medio
+C 0x5A68 caza 54
+C 0x5A6F platillo 60
+L 0x5A71 tamano_pone
+C 0x5A71 el dibujo
+L 0x5A75 dibujo_del_caza
+C 0x5A75 0xE00C: la fase, un bit por fase
+C 0x5A7B en la primera fase vale el de la tabla
+C 0x5A81 en el tunel, su contorno
+L 0x5A86 dibujo_platillo
+C 0x5A86 dibujo 5C
+L 0x5A8B color_del_caza
+C 0x5A8B 0xE00C: la fase, un bit por fase
+C 0x5A8E bit 6: el tunel?
+C 0x5A92 en el espacio, uno nuevo cada vez: por eso centellean
+C 0x5A96 el color
+L 0x5A9A color_por_altura En el tunel no hay sombra ni tamaños: el color dice la altura, la de la nave y la de los cazas
+C 0x5A9A cuanto ha bajado
+C 0x5A9D alto
+C 0x5AA1 a medias
+C 0x5AA5 bajo: rojo
+L 0x5AA9 color_alto
+C 0x5AA9 blanco
+L 0x5AAD color_medio
+C 0x5AAD amarillo
+L 0x5AAF color_pone
+C 0x5AAF el color
+B 0x5AB3 ===== LOS PLATILLOS =====
+L 0x5AB3 platillos Segunda fase del espacio. Cada uno tiene descenso (+5), lado (+6) y DISTANCIA (+7), y va hacia un punto (+C, +D, +E)
+C 0x5AB3 los tres enemigos, o el robot
+C 0x5AB7 el primero
+C 0x5ABA el segundo enemigo
+C 0x5ABE el segundo
+C 0x5AC1 el tercero
+C 0x5AC5 el tercero
+L 0x5AC9 platillo
+C 0x5AC9 bit 0: ha salido
+C 0x5AD0 bit 1: aparece parpadeando
+C 0x5AD7 bit 2: vuela
+C 0x5ADE y dispara
+L 0x5AE2 platillo_dispara
+C 0x5AE2 su estado
+C 0x5AE5 una vuelta si y otra no
+C 0x5AE7 el estado
+C 0x5AED la ficha de la nave
+C 0x5AF1 cuanto ha bajado
+C 0x5AF4 a la misma altura que la nave
+C 0x5AFF segun la ronda
+C 0x5B04 existe?
+C 0x5B0A aun esta apareciendo
+C 0x5B10 al hueco que haya
+L 0x5B13 platillo_no_dispara
+C 0x5B13 tres platillos, tres veces por vuelta: sus balas van al triple
+L 0x5B19 platillo_nuevo
+C 0x5B1F una vez de cada dieciseis
+C 0x5B20 0xE13A: enemigos que han salido en la fase
+C 0x5B24 ya han salido los dieciseis
+C 0x5B29 uno mas
+C 0x5B2D su ficha
+C 0x5B30 dieciseis bytes
+C 0x5B36 tres monedas al aire
+C 0x5B39 un bit para cada medida
+C 0x5B3E mas bajo
+C 0x5B40 18 mas abajo
+C 0x5B43 cuanto ha bajado
+L 0x5B46 platillo_lado
+C 0x5B4A mas a la derecha
+C 0x5B4C 20 a la derecha
+C 0x5B4F el lado
+L 0x5B52 platillo_distancia
+C 0x5B56 mas lejos
+C 0x5B58 20 mas lejos
+C 0x5B5B el rumbo o el ritmo
+L 0x5B5E platillo_situa
+C 0x5B65 empieza a aparecer
+C 0x5B6D su tamaño
+D 0x5B71 0x5B81 platillo_ficha El platillo recien salido
+F 0x5B71 16
+L 0x5B81 platillo_aparece Cada vez parpadea mas deprisa
+C 0x5B81 uno menos: lo que falta
+C 0x5B86 se ve
+C 0x5B8A uno menos: lo que durara
+C 0x5B8D aun parpadea
+C 0x5B8F ya esta
+L 0x5B97 platillo_aparece_sigue
+C 0x5B97 su recorrido
+C 0x5B9A lo que falta
+L 0x5B9E platillo_no_se_ve
+C 0x5B9E color 0, transparente: no se ve
+L 0x5BA3 platillo_vuela
+C 0x5BA3 como estalla
+C 0x5BA7 esta estallando
+C 0x5BAE dos colores que se alternan
+L 0x5BB8 platillo_otro_color
+C 0x5BB8 color 15, blanco
+L 0x5BC0 platillo_rumbo
+C 0x5BC0 bit 5: ha llegado a distancia cero
+C 0x5BC6 sigue recto y se va
+C 0x5BC9 a la izquierda
+C 0x5BCC uno menos: la X
+C 0x5BD5 llego al borde
+L 0x5BD8 platillo_sigue_recto
+L 0x5BD9 platillo_decide
+C 0x5BD9 aun no ha llegado a su punto
+C 0x5BE2 una de cada dos veces...
+C 0x5BE6 ...a un sitio al azar
+L 0x5BEB platillo_a_por_la_nave
+C 0x5BEB ...o hacia la nave
+L 0x5BEE platillo_punto
+C 0x5BEE dentro de los limites
+C 0x5BF4 a una velocidad sorteada: 1, 3, 5 o 7 vueltas por paso
+C 0x5BF6 siempre impar
+C 0x5BF7 lo que falta
+C 0x5BFA lo que durara
+C 0x5BFD ya tiene donde ir
+L 0x5C01 platillo_paso
+C 0x5C01 un paso
+C 0x5C04 y su sitio en la pantalla
+C 0x5C0B su tamaño
+L 0x5C0F apunta_a_la_nave Diez pasos hacia la nave en altura y lado, y diez mas cerca
+C 0x5C0F la ficha de la nave
+C 0x5C13 cuanto ha bajado
+C 0x5C16 mas alta o mas baja?
+C 0x5C19 cuanto ha bajado
+C 0x5C1F la cuenta
+C 0x5C22 su lado
+C 0x5C25 su lado
+C 0x5C28 su lado
+C 0x5C2E y con lo que se recarga
+C 0x5C31 el rumbo o el ritmo
+C 0x5C34 siempre se acerca
+C 0x5C37 los pasos que quedan
+L 0x5C3B diez_mas_o_menos
+C 0x5C3D mas
+L 0x5C40 diez_menos
+C 0x5C40 menos
+L 0x5C45 punto_al_azar Hasta quince pasos en cada una de las tres medidas
+C 0x5C4B el bit bajo dice hacia donde
+C 0x5C4F hacia abajo
+C 0x5C52 la cuenta
+L 0x5C57 azar_arriba
+C 0x5C58 cuanto ha bajado
+C 0x5C5E no menos de cero
+L 0x5C64 azar_arriba_pone
+C 0x5C64 la cuenta
+L 0x5C67 azar_lado
+C 0x5C6A de 0 a 15
+C 0x5C70 a la derecha
+C 0x5C73 y con lo que se recarga
+L 0x5C78 azar_izquierda
+C 0x5C79 el DESCENSO, no el lado: parece un error, porque la cuenta de la derecha usa +6. El platillo salta de lado segun lo alto que este
+C 0x5C7F no menos de cero
+L 0x5C85 azar_izquierda_pone
+C 0x5C85 y con lo que se recarga
+L 0x5C88 azar_distancia
+C 0x5C8B de 0 a 15
+C 0x5C91 mas lejos
+C 0x5C94 los pasos que quedan
+L 0x5C99 azar_cerca
+C 0x5C9A el rumbo o el ritmo
+C 0x5CA0 no menos de cero
+L 0x5CA6 azar_cerca_pone
+C 0x5CA6 los pasos que quedan
+L 0x5CA9 azar_fin
+L 0x5CAA un_paso_al_punto Un punto en cada medida, cada +9 vueltas. Tambien lo usa el misil
+C 0x5CAA uno menos: lo que falta
+C 0x5CAD aun no toca
+C 0x5CAE su recorrido
+C 0x5CB1 lo que falta
+C 0x5CB4 la altura
+C 0x5CB7 cuanto ha bajado
+C 0x5CBE baja
+L 0x5CC3 punto_sube
+C 0x5CC3 sube
+L 0x5CC6 punto_lado
+C 0x5CC6 el lado
+C 0x5CC9 su lado
+C 0x5CD0 uno mas: el lado
+L 0x5CD5 punto_izquierda
+C 0x5CD5 a la izquierda
+L 0x5CD8 punto_distancia
+C 0x5CD8 la distancia
+C 0x5CDB el rumbo o el ritmo
+C 0x5CE2 se aleja
+L 0x5CE7 punto_cerca
+C 0x5CE7 se acerca
+L 0x5CEA punto_llego
+C 0x5CEA la cuenta
+C 0x5CED cuanto ha bajado
+C 0x5CF1 y con lo que se recarga
+C 0x5CF4 su lado
+C 0x5CF8 los pasos que quedan
+C 0x5CFB el rumbo o el ritmo
+C 0x5CFF ha llegado: que elija otro
+L 0x5D04 limites Descenso hasta 40, lado hasta 28 y distancia hasta 40
+C 0x5D04 la cuenta
+C 0x5D09 cabe
+C 0x5D0B el tope
+L 0x5D0F limite_1
+C 0x5D0F nunca se cumple: un numero sin signo no es menor que cero
+C 0x5D13 la cuenta
+L 0x5D17 limite_2
+C 0x5D17 y con lo que se recarga
+C 0x5D1C cabe
+C 0x5D1E el tope
+L 0x5D22 limite_3
+C 0x5D22 tampoco
+C 0x5D26 y con lo que se recarga
+L 0x5D2A limite_4
+C 0x5D2A los pasos que quedan
+C 0x5D2F cabe
+C 0x5D31 el tope
+L 0x5D35 limite_5
+C 0x5D35 distancia cero: a partir de ahora, recto
+L 0x5D3D limite_fin
+L 0x5D3E proyecta LA PERSPECTIVA: Y = 50 + descenso + lado - distancia; X = 20 + 2 x (lado + distancia)
+C 0x5D3E cuanto ha bajado
+C 0x5D41 el lado
+C 0x5D44 la distancia
+C 0x5D47 baja y se va a la derecha: hacia abajo
+C 0x5D48 mas lejos, mas arriba
+C 0x5D4B la Y
+C 0x5D4E su lado
+C 0x5D51 el rumbo o el ritmo
+C 0x5D55 dos puntos por paso
+C 0x5D58 la X
+B 0x5D5C ===== EL CIELO =====
+L 0x5D5C cielo_nuevo Las 22 tiras, llenas de estrellas al azar
+L 0x5D5F cielo_tira
+C 0x5D62 no hay mas tiras
+C 0x5D63 ahi se va a escribir
+L 0x5D67 cielo_casilla
+C 0x5D67 un numero
+C 0x5D6A de 0 a 15
+C 0x5D6C la que parpadea (80)
+C 0x5D6E una de cada dieciseis
+C 0x5D72 la fija (8D)
+C 0x5D74 dos de cada dieciseis
+C 0x5D7C o nada
+L 0x5D7E cielo_pone
+C 0x5D84 la estrella
+C 0x5D87 toda la tira
+C 0x5D8A la tira siguiente
+L 0x5D8C sitio DE y B de la tabla de sitios (0x5145): donde empieza la tira y sus casillas. Z si no hay mas
+C 0x5D93 las casillas que se saltan no hacen falta
+L 0x5D97 estrellas_parpadean Cambia el color del caracter 80, no la pantalla
+C 0x5D97 0xE14C: ritmo de las estrellas
+C 0x5D9C cada 48 vueltas
+C 0x5DA1 sus colores en los tres tercios
+C 0x5DB3 0xE14D: estrellas en rojo o en blanco
+C 0x5DB6 la proxima, al reves
+C 0x5DB7 0xE14D: estrellas en rojo o en blanco
+L 0x5DBC estrella_color
+C 0x5DBD 8 bytes
+C 0x5DC0 rojo oscuro
+C 0x5DC6 0xE14D: estrellas en rojo o en blanco
+C 0x5DCB 8 bytes
+C 0x5DCE o blanco
+C 0x5DD0 a la VRAM
+B 0x5DD3 ===== EL SATELITE =====
+L 0x5DD3 satelite Cruza el espacio cuando van tres enemigos derribados, y otra vez con ocho. Es el unico deposito que hay alli
+C 0x5DD3 las dos fichas de trampas, o el satelite
+C 0x5DD7 su estado
+C 0x5DDB ya esta fuera: 0x5E07
+C 0x5DDD 0xE13B: enemigos derribados en la fase
+C 0x5DE1 tres
+C 0x5DE5 u ocho
+L 0x5DE8 satelite_sale
+C 0x5DE8 cuenta uno mas, para no repetir
+C 0x5DE9 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x5DEC bit 5: la nave se va?
+C 0x5DEE la nave se va
+C 0x5DF2 las dos fichas de trampas, o el satelite
+C 0x5DF5 8 bytes
+C 0x5DFA ya existe
+D 0x5DFF 0x5E07 satelite_nuevo Y, X, dibujo A8, color, estado, descenso, lado y su ritmo
+F 0x5DFF 8
+L 0x5E07 satelite_va
+C 0x5E07 uno menos: el rumbo o el ritmo
+C 0x5E0B cada cuatro
+C 0x5E0F su Y
+C 0x5E12 ha salido por arriba
+C 0x5E17 dos pasos en diagonal
+B 0x5E1D ===== EL TUNEL =====
+L 0x5E1D tunel_paredes Dos filas de marcas en diagonal, una a cada lado
+C 0x5E1D la de arriba, doce marcas
+C 0x5E20 doce
+C 0x5E22 los dos caracteres de una marca
+C 0x5E29 la de abajo, siete
+C 0x5E2C siete
+L 0x5E34 tunel_corre Cada seis vueltas las vuelve a pintar y borra una de cada seis, cada vez la siguiente: parece que corren
+C 0x5E34 0xE14B: ritmo del tunel
+C 0x5E3E 0xE149: marca que falta en la pared de arriba
+C 0x5E44 de 1 a 6
+L 0x5E4A tunel_corre_pinta
+C 0x5E4D todas
+C 0x5E51 y un hueco cada seis
+C 0x5E57 0xE149: marca que falta en la pared de arriba
+C 0x5E5C el que hace doce
+C 0x5E60 una marca
+C 0x5E61 fila 14, columna 30 de la pantalla
+L 0x5E67 tunel_abajo
+C 0x5E67 0xE14A: y en la de abajo
+C 0x5E6D la de abajo lleva su cuenta
+L 0x5E75 tunel_abajo_pone
+C 0x5E76 fila 10, columna 18 de la pantalla
+C 0x5E7D fila 15, columna 28 de la pantalla
+L 0x5E80 tunel_hueco B marcas mas alla, un hueco
+C 0x5E80 una marca mas alla
+C 0x5E87 dos espacios
+L 0x5E8B tunel_marcas B marcas de dos caracteres (H y L)
+C 0x5E8B donde va
+C 0x5E94 el primer caracter
+C 0x5E9C el segundo
+C 0x5EA0 una fila abajo y dos casillas a la izquierda
+C 0x5EA3 otra marca
+L 0x5EA6 en_diagonal DE + 30: la casilla siguiente en la diagonal
+C 0x5EA7 una fila mas, dos casillas menos
+B 0x5EAE ===== EL ROBOT =====
+B 0x5EAE Son siete fichas: seis trozos de cuerpo y el misil que lleva encima. Mientras lo lleva, dispararle a cada trozo lo empuja hacia un lado.
+L 0x5EAE robot
+C 0x5EAE 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x5EB1 la nave ya ha salido: ronda acabada
+C 0x5EB6 la nave se esta yendo
+C 0x5EB9 0xE0AA: el robot: como estalla
+C 0x5EBD el robot ha estallado
+C 0x5EBE su misil ya vuela
+C 0x5EC5 el primer trozo
+C 0x5EC9 su estado
+C 0x5ECC ya esta en marcha
+C 0x5ED0 si quedaba un misil del camino, fuera
+C 0x5ED2 el misil
+C 0x5ED9 la segunda mitad del misil
+C 0x5EE2 los siete trozos
+C 0x5EE5 desde la ficha del primer enemigo
+C 0x5EE8 siete
+L 0x5EEA robot_trozo
+C 0x5EEB siete bytes cada uno
+L 0x5EED robot_copia
+C 0x5EF3 y ocho ceros
+L 0x5EF5 robot_ceros
+C 0x5EFA existe
+C 0x5EFE otro trozo
+C 0x5F00 el septimo, 0xE100, es el misil
+C 0x5F04 su distancia
+C 0x5F08 lo que falta
+C 0x5F0C lo que durara
+C 0x5F10 los dieciseis parpadeos
+C 0x5F18 un empujon dura diez vueltas
+C 0x5F1D su ruido
+C 0x5F1F suena: el robot
+C 0x5F23 sin impactos en el misil
+C 0x5F26 ni en el brazo
+D 0x5F2A 0x5F5B robot_piezas Siete piezas: Y, X, dibujo, color, estado, descenso y lado. La ultima, el misil
+F 0x5F2A 7
+L 0x5F5B robot_en_marcha +0E dice por donde va: bit 0, avanza; 1, ha disparado; 2, se va; 3, fuera
+C 0x5F68 uno menos: la cuenta
+C 0x5F6B entre parpadeo y parpadeo
+C 0x5F6D uno menos: y con lo que se recarga
+C 0x5F70 ya se ve entero
+C 0x5F72 cada vez mas deprisa
+C 0x5F75 la cuenta
+L 0x5F7A robot_invisible
+L 0x5F7D robot_aparece
+C 0x5F7D bit 0: avanza
+C 0x5F81 dieciseis pasos hasta el disparo
+C 0x5F85 y con lo que se recarga
+L 0x5F89 robot_se_ve
+C 0x5F89 color 1: negro
+L 0x5F8B robot_color
+C 0x5F8B los siete
+L 0x5F8D robot_color_trozo
+C 0x5F8D el color
+L 0x5F96 robot_avanza
+C 0x5F98 el paso, si toca
+C 0x5F9D y el empujon, si le han dado
+L 0x5FA0 robot_paso
+C 0x5FA7 el misil, de color al azar
+C 0x5FAC uno menos: la cuenta
+C 0x5FB0 uno menos: y con lo que se recarga
+C 0x5FB3 ya ha dado los dieciseis: dispara
+C 0x5FB6 el ritmo de la ronda: cada ronda, mas corto
+C 0x5FB9 la cuenta
+C 0x5FBC las siete fichas, un paso hacia el jugador
+L 0x5FBE robot_paso_trozo
+C 0x5FBE un paso al frente
+L 0x5FC7 robot_lanza
+C 0x5FC7 bit 1: ha disparado
+C 0x5FCC 0xE10F a 2: el misil ya no esta con el
+C 0x5FCE 0xE10F: el misil: 1, encima del robot; 2, suelto
+C 0x5FD1 la segunda mitad del misil, copiada
+C 0x5FD4 la segunda mitad del misil
+C 0x5FD7 dieciseis bytes
+C 0x5FDD con su dibujo
+C 0x5FE5 16 puntos a la derecha
+C 0x5FEF los cuatro disparos de la nave, en estado 1
+C 0x5FFD su ruido
+C 0x5FFF suena: el misil
+L 0x6003 robot_retrocede
+C 0x6009 uno menos: la cuenta
+C 0x600D cada 48 vueltas
+C 0x6011 un paso mas atras
+C 0x6014 y con lo que se recarga
+C 0x6017 dieciseis pasos hacia el fondo
+C 0x601B bit 2: a desaparecer
+C 0x601F la cuenta
+C 0x6023 la misma orden dos veces: seria para 0D, que ya vale 10
+L 0x6027 robot_retrocede_trozo
+C 0x6027 los seis trozos: el misil ya no esta
+L 0x6029 robot_retrocede_uno
+C 0x6029 uno arriba
+C 0x602C dos a la derecha
+C 0x602F uno mas: la X
+L 0x6038 robot_se_va
+C 0x603F uno menos: la cuenta
+C 0x6042 se ve
+C 0x6045 parpadea como al salir
+C 0x604A bit 3: fuera
+L 0x604E robot_se_va_ritmo
+C 0x604E cada vez mas despacio o mas deprisa, lo que quede
+C 0x6051 la cuenta
+C 0x6054 seis
+C 0x6057 invisible
+B 0x605A ===== LOS EMPUJONES =====
+L 0x605A robot_empujado Cada diez vueltas, un paso hacia donde diga +07
+C 0x605A uno menos: lo que falta
+C 0x605E lo que falta
+C 0x6062 seis trozos
+C 0x6064 0xE10F: el misil: 1, encima del robot; 2, suelto
+C 0x6067 y el misil, si aun lo lleva
+L 0x606D robot_empujado_mira
+C 0x606D el rumbo o el ritmo
+C 0x6070 bit 0: hacia arriba
+C 0x6074 bit 1: hacia abajo
+C 0x6078 bit 2: a la izquierda
+C 0x607C bit 3: a la derecha
+L 0x6081 empuja_arriba
+C 0x6081 cuanto ha bajado
+C 0x6085 hasta el tope
+L 0x6086 empuja_arriba_uno
+C 0x6086 la Y
+C 0x6089 uno menos: cuanto ha bajado
+L 0x6092 empuja_abajo
+C 0x6092 cuanto ha bajado
+L 0x6098 empuja_abajo_uno
+C 0x6098 uno mas: la Y
+C 0x609B uno mas: cuanto ha bajado
+L 0x60A4 empuja_izquierda
+C 0x60A4 su lado
+L 0x60A9 empuja_izquierda_uno
+L 0x60B2 empuja_derecha
+C 0x60B2 su lado
+L 0x60B8 empuja_derecha_uno
+L 0x60C1 robot_fuera El robot se ha ido sin que lo mates: la ronda acaba igual
+C 0x60C1 seis
+L 0x60C3 robot_fuera_trozo
+C 0x60C4 fuera
+C 0x60CD 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x60D0 la nave se va
+C 0x60D2 su musica
+C 0x60D4 suena: la musica de la ronda
+C 0x60D9 el misil
+C 0x60DD el misil
+C 0x60E0 la segunda mitad del misil
+C 0x60E4 y su segunda mitad
+L 0x60EA ronda_acabada
+C 0x60EE bit 1: ronda nueva
+C 0x60F0 sin fase
+C 0x60F1 0xE00C: la fase, un bit por fase
+C 0x60F4 y sin robot
+B 0x60F8 ===== LOS CHOQUES ENTRE SPRITES =====
+B 0x60F8 Para dar, las dos cosas tienen que tocarse en la pantalla (0x6192) y ademas estar a la misma altura y al mismo lado (0x61FE).
+L 0x60F8 choques
+C 0x60F8 0xE00C: la fase, un bit por fase
+C 0x60FC en una fortaleza
+C 0x6101 en el espacio
+C 0x6105 en el tunel
+L 0x610A choques_fortaleza
+C 0x610A el misil con la nave
+C 0x610D los disparos con el misil
+C 0x6110 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x6113 con el robot
+C 0x6118 rayos y bloques
+L 0x611D choques_espacio
+C 0x611D el aviso de enemigo a tiro
+C 0x6120 los disparos...
+C 0x6124 cuatro
+L 0x6126 choques_satelite
+C 0x6127 ...con el satelite
+C 0x612B solo la primera ficha
+C 0x612D prueba
+L 0x6136 choques_tunel
+C 0x6136 el aviso, tambien aqui
+L 0x6139 choques_comunes
+C 0x6139 0xE03A: la nave: como estalla
+C 0x613D la nave ya esta estallando
+C 0x613E los cuatro disparos
+C 0x6142 cuatro
+L 0x6144 choques_disparo
+C 0x6145 con los tres enemigos
+C 0x6149 tres
+C 0x614B prueba
+C 0x6154 los tres enemigos y las tres balas
+C 0x6158 seis fichas seguidas: tres enemigos y tres balas
+L 0x615A choques_con_la_nave
+C 0x615B con la nave
+C 0x615F contra una
+C 0x6161 prueba
+L 0x616B choca_con_varios IY contra B fichas desde IX
+C 0x616C como estalla
+C 0x6170 ya le han dado
+C 0x6172 como estalla
+C 0x6178 existe?
+C 0x617B existe
+L 0x617F choca_siguiente
+C 0x6180 la ficha siguiente
+L 0x6188 choca_y_estalla
+C 0x6188 se tocan en la pantalla
+C 0x618B a la misma altura
+C 0x618E pues los dos estallan
+L 0x6192 se_tocan Acarreo: los recuadros de los dos dibujos se cruzan
+C 0x6192 su dibujo
+C 0x6195 dos bytes por dibujo: principio y fin a lo ancho
+C 0x6199 los anchos
+C 0x619D su X
+C 0x61A0 donde empieza el primero
+C 0x61A3 su X
+C 0x61A6 y donde acaba
+C 0x61A8 el otro
+C 0x61AF los anchos
+C 0x61B3 su X
+C 0x61B7 empieza despues
+C 0x61BC su X
+C 0x61BF donde acaba el segundo
+C 0x61C3 ni se rozan
+L 0x61C5 se_tocan_ancho
+L 0x61C7 se_tocan_alto
+C 0x61C7 y ahora a lo alto
+C 0x61CE los altos
+C 0x61D2 su Y
+C 0x61D8 su Y
+C 0x61DD su dibujo
+C 0x61E4 los altos
+C 0x61E8 su Y
+C 0x61F1 su Y
+L 0x61FA se_tocan_fin
+L 0x61FC se_tocan_si
+L 0x61FE misma_altura Acarreo: a menos de seis pasos en lado y en altura
+C 0x61FE el lado
+C 0x6204 seis pasos de grueso
+C 0x6207 el del otro
+L 0x6216 misma_altura_lado
+L 0x6218 misma_altura_mira
+C 0x6218 el descenso
+C 0x6221 cuanto ha bajado
+L 0x6230 misma_altura_fin
+L 0x6232 misma_altura_si
+L 0x6234 estallan
+C 0x6234 su dibujo
+C 0x6237 el polvo del silo no cuenta
+C 0x623A su dibujo
+C 0x6240 un estado por dibujo
+C 0x624B el estado que le toca
+C 0x624C como estalla
+C 0x624F 2: era la nave
+C 0x6251 su ficha sigue: es la de la explosion
+D 0x6255 0x6285 estado_al_chocar 48 bytes: el estado (+0A) que le toca a cada dibujo, de cuatro en cuatro. 02 la nave, 15 un enemigo, 1B un cohete, 08 el misil
+F 0x6255 16
+L 0x6285 aviso_a_tiro En el espacio no hay sombra: cuando un enemigo esta a la altura y al lado de la nave, un letrero lo dice
+C 0x6285 la ficha de la nave
+C 0x6289 los tres enemigos, o el robot
+C 0x628D los tres enemigos
+L 0x628F aviso_a_tiro_uno
+C 0x6290 existe?
+C 0x629D el siguiente
+C 0x62A1 ninguno: en blanco
+L 0x62A6 aviso_a_tiro_si
+C 0x62A6 su X
+C 0x62A9 la nave, mas a la derecha que el
+C 0x62AC ya la ha pasado
+C 0x62AD su pitido
+C 0x62AF suena: enemigo a tiro
+C 0x62B2 el letrero: caracteres 57 a 5A
+L 0x62B5 aviso_a_tiro_pinta
+C 0x62B5 fila 1, columna 12 de la pantalla
+C 0x62B8 dos por dos
+D 0x62BE 0x62C6 t_aviso Cuatro blancos y los cuatro caracteres del aviso
+F 0x62BE 4
+D 0x62C6 0x6336 anchos Principio y fin a lo ancho de cada dibujo: 56 parejas
+F 0x62C6 16
+D 0x6336 0x63A6 altos Y a lo alto
+F 0x6336 16
+B 0x63A6 ===== RAYOS Y BLOQUES =====
+L 0x63A6 choques_trampas
+C 0x63A6 0xE03A: la nave: como estalla
+C 0x63AB las dos fichas de trampas, o el satelite
+C 0x63AF existe?
+C 0x63B3 no hay ninguna
+C 0x63B4 el rumbo o el ritmo
+C 0x63B9 los demas tipos, en 0x640C
+C 0x63BB los rayos que cruzan: los disparos no los rompen, chocan con el muro
+L 0x63C1 trampa_disparo
+C 0x63C1 donde estaria en el suelo
+C 0x63C3 cuanto ha bajado
+C 0x63C6 la Y
+C 0x63C9 0xE14E: la Y desde la que se mira el suelo
+C 0x63CC que tiene debajo
+C 0x63DC y la nave, por su sombra
+C 0x63E0 su Y
+C 0x63E3 0xE14E: la Y desde la que se mira el suelo
+C 0x63E9 tres caracteres de muro
+C 0x63F1 no hay muro bajo la sombra
+C 0x63F2 0xE035: la nave: cuanto ha bajado, de 0 a 30
+C 0x63F5 va baja
+C 0x63F8 alta: el rayo le da
+L 0x63FE trampa_disparo_alto
+C 0x63FE cuanto ha bajado
+L 0x6404 disparo_gastado
+C 0x6404 estado 08: el disparo se gasta
+D 0x6409 0x640C canto_de_muro Los tres caracteres del canto de arriba de un muro
+F 0x6409 3
+L 0x640C trampa_quieta
+C 0x640E el bloque no hace nada
+C 0x640F las dos fichas
+L 0x6411 trampa_quieta_ficha
+C 0x6411 los cuatro disparos de la nave
+L 0x6417 trampa_quieta_disparo
+C 0x641D el rayo se come el disparo
+C 0x6426 la segunda ficha de trampas
+C 0x642D y la nave con el rayo
+C 0x6431 las dos fichas de trampas, o el satelite
+C 0x6439 su lado
+C 0x643C por la izquierda se puede pasar
+L 0x643F mata_a_la_nave
+C 0x6441 como estalla
+L 0x6445 se_tocan_si_existen
+C 0x6445 existe?
+C 0x644B existe?
+L 0x6452 no_se_tocan
+B 0x6454 ===== DISPAROS CONTRA EL ROBOT =====
+L 0x6454 choques_robot
+C 0x6454 los cuatro disparos de la nave
+C 0x6458 los cuatro disparos
+L 0x645A robot_disparo
+C 0x645A los tres enemigos, o el robot
+C 0x645E con sus seis trozos
+L 0x6460 robot_disparo_trozo
+C 0x6461 existe?
+C 0x6467 como estalla
+C 0x646D su color
+C 0x6471 invisible: no se le da
+C 0x6473 0xE0AA: el robot: como estalla
+C 0x6477 ya ha estallado
+C 0x647C y a la misma altura, con mas margen
+C 0x6481 le ha dado
+L 0x6484 robot_disparo_siguiente
+C 0x6490 otro disparo
+L 0x6493 robot_alcanzado
+C 0x6493 el disparo se gasta
+C 0x6497 0xE06A es el estado del PRIMER disparo de los cuatro: si le ha dado otro y el primero no esta estallando, ni empujon ni cuenta
+C 0x649C su dibujo
+C 0x64A0 el trozo CC, el hueco del brazo
+C 0x64A6 el dibujo, de C0 a D4
+C 0x64B2 hacia donde lo empuja ese trozo
+C 0x64B5 1 quiere decir "a sorteo"
+C 0x64BA uno de ocho
+C 0x64C2 0xE0A7: el robot: hacia donde lo empujan
+D 0x64C6 0x64CC empujones Uno por trozo, de C0 a D4: 8 derecha, 2 abajo, 1 a sorteo y 4 izquierda
+F 0x64C6 6
+D 0x64CC 0x64D4 empujon_a_sorteo 4 izquierda, 8 derecha, 2 abajo o 1 arriba
+F 0x64CC 8
+L 0x64D4 misma_altura_15 Como 0x61FE, con quince pasos de margen
+C 0x64D4 el lado
+C 0x64DB su lado
+L 0x64E8 misma_altura_15_lado
+L 0x64EA misma_altura_15_mira
+C 0x64EA cuanto ha bajado
+C 0x64F1 cuanto ha bajado
+L 0x64FE misma_altura_15_fin
+L 0x6500 misma_altura_15_si
+L 0x6502 brazo_alcanzado
+C 0x6502 0xE179: impactos en el brazo del robot
+C 0x6505 uno mas
+C 0x6507 el 22.º impacto en el hueco del brazo
+C 0x650A 17: el robot estalla
+C 0x650C 0xE0AA: el robot: como estalla
+B 0x6510 ===== EL MISIL =====
+L 0x6510 misil_con_la_nave
+C 0x6510 la ficha de la nave
+C 0x6514 el misil
+C 0x6518 existe?
+C 0x651C no hay misil
+C 0x6524 la nave estalla
+L 0x6529 disparos_con_el_misil
+C 0x6529 los cuatro disparos de la nave
+L 0x652F disparo_con_el_misil
+C 0x6530 el misil
+C 0x6534 existe?
+C 0x6538 no hay misil
+C 0x653A su estado
+C 0x653D este ya le dio
+C 0x6541 como estalla
+C 0x6547 existe?
+C 0x654D como estalla
+C 0x655B un impacto mas
+C 0x6560 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x6563 bit 7: el robot?
+C 0x6565 con el robot delante
+C 0x6568 el del camino aguanta siete
+L 0x656F misil_del_robot
+C 0x6570 el del robot, quince
+L 0x6575 misil_aguanta
+C 0x6575 0xE11F: ya va suelto
+C 0x657B 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x657E bit 7: el robot?
+L 0x6582 disparo_se_gasta
+C 0x6582 estado 08: el disparo se gasta
+L 0x6588 disparo_marcado
+C 0x6588 encima del robot, el disparo sigue pero ya no cuenta
+L 0x658C disparo_con_el_misil_otro
+L 0x6593 misil_del_robot_cae
+C 0x6593 0xE10F: el misil: 1, encima del robot; 2, suelto
+C 0x6596 aun lo llevaba encima
+C 0x659A pues revienta el robot entero
+C 0x659C 0xE0AA: el robot: como estalla
+L 0x659F misil_cae
+C 0x659F 16: estalla
+C 0x65A5 y su segunda mitad, fuera
+B 0x65AF ===== LO QUE HAY DIBUJADO EN EL SUELO =====
+B 0x65AF Muros, depositos y cañones no son objetos: son caracteres. El juego lee de la VRAM el caracter que hay debajo de cada cosa y lo busca en una lista.
+L 0x65AF choques_con_el_suelo
+C 0x65AF 0xE00C: la fase, un bit por fase
+C 0x65B2 las cuatro fortalezas
+C 0x65B4 en el espacio no hay suelo
+C 0x65B5 la sombra y los muros
+C 0x65B8 0xE00C: la fase, un bit por fase
+C 0x65BB la tercera fortaleza
+C 0x65BF 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x65C2 y ya se va: el edificio rojo
+L 0x65C7 choques_objetos
+C 0x65C7 los objetos
+L 0x65CA sombra_y_muros
+C 0x65CA la sombra
+C 0x65CE su Y
+C 0x65D1 0xE14E: la Y desde la que se mira el suelo
+C 0x65D4 tres puntos de la sombra, uno por vuelta
+C 0x65D7 hay muro debajo?
+C 0x65DC la sombra desaparece dentro del muro
+L 0x65E2 sombra_en_el_suelo
+C 0x65E2 y si no, negra
+L 0x65E8 sombra_en_el_canto
+C 0x65EB justo en el canto de arriba?
+C 0x65F1 0xE16E: punto de la sombra que se mira
+L 0x65F6 sombra_otro_punto
+C 0x65F6 0xE16E: punto de la sombra que se mira
+C 0x65FB los tres
+L 0x6603 nave_y_muros
+C 0x6603 la ficha de la nave
+C 0x6607 su Y
+C 0x660A 0xE14E: la Y desde la que se mira el suelo
+C 0x660D el morro de la nave
+C 0x6610 hay muro?
+C 0x6615 se ha estrellado
+L 0x661B disparos_y_muros
+C 0x661C 0xE16E: punto de la sombra que se mira
+C 0x661F los cuatro disparos de la nave
+C 0x6623 los cuatro disparos
+L 0x6625 disparo_y_muro
+C 0x6627 donde estaria su sombra
+C 0x6629 cuanto ha bajado
+C 0x662C la Y
+C 0x662F 0xE14E: la Y desde la que se mira el suelo
+C 0x663A y donde esta el
+C 0x663D 0xE14E: la Y desde la que se mira el suelo
+C 0x6648 otro punto, segun el trozo
+L 0x6650 disparo_en_el_muro
+C 0x6650 se gasta
+L 0x6654 disparo_y_muro_otro
+L 0x665C punto_de_la_sombra
+C 0x665F 0xE16E: punto de la sombra que se mira
+C 0x6663 el primero
+C 0x6664 el segundo
+C 0x6669 el tercero
+L 0x666D punto_del_disparo
+C 0x6670 0xE144: el trozo de abajo
+C 0x6673 en el trozo 5, el muro es mas alto
+C 0x6677 0xE145: el trozo de arriba
+L 0x667D punto_del_disparo_5
+L 0x6681 toca_canto
+C 0x6684 dd, de y e1
+L 0x6688 toca_objeto
+C 0x668B los dieciseis caracteres de cañones y depositos
+L 0x668F toca_muro_de_frente
+L 0x6696 toca_muro
+C 0x6699 32: los siete de muro, los objetos y lo que sigue
+L 0x669D toca_muro_disparo
+L 0x66A2 toca Acarreo: el caracter que hay a (D, E) puntos de la ficha IY esta entre los B de la lista HL. La Y sale de 0xE14E
+C 0x66A2 existe?
+C 0x66A6 no existe
+C 0x66A7 como estalla
+C 0x66AB esta estallando
+C 0x66AE la X, mas lo que diga E
+C 0x66B1 la X del punto
+C 0x66B2 de puntos a casillas
+C 0x66B8 0xE14E: la Y desde la que se mira el suelo
+C 0x66BB la fila
+C 0x66C2 por 32
+C 0x66C4 fila por 32, mas columna
+C 0x66C5 la tabla de nombres
+C 0x66C8 la direccion
+C 0x66CA que hay ahi
+L 0x66CF toca_busca
+C 0x66CF es este?
+L 0x66D7 toca_si
+D 0x66D9 0x66E3 l_muro_disparo Caracteres de muro: los diez que paran un disparo. Desde el cuarto, los siete que paran la nave
+F 0x66D9 10
+D 0x66E3 0x66FC l_objetos Depositos (A7 a AA), cañones de frente (AB a AE) y de lado (FC a FF y 5C a 5F); detras, mas caracteres de muro
+F 0x66E3 16
+L 0x66FC objetos_y_nave
+C 0x66FD la nave, en tres puntos
+C 0x6704 su Y
+C 0x6707 0xE14E: la Y desde la que se mira el suelo
+C 0x670F el centro
+C 0x6717 y otro mas
+L 0x671F nave_en_objeto
+C 0x671F ha tocado uno
+L 0x6722 objetos_y_disparos
+C 0x6723 los cuatro disparos, en cinco puntos cada uno
+L 0x672A disparo_en_objeto
+C 0x672B su Y
+C 0x672E 0xE14E: la Y desde la que se mira el suelo
+C 0x6731 cinco puntos: en un cuadro el disparo avanza cuatro y no puede saltarse nada
+L 0x6759 disparo_da_en_objeto
+L 0x675C disparo_en_silo
+C 0x675C y los silos
+L 0x6767 nave_choca_baja
+C 0x6767 cuanto ha bajado
+C 0x676A solo si vuela a ras de suelo: 42 o mas de 48
+C 0x676D estado 02: la nave estalla
+L 0x6772 destruye_objeto HL, el sitio del caracter en la lista
+C 0x6772 cuanto ha bajado
+C 0x6775 el disparo va alto
+C 0x6779 si era un deposito, combustible
+C 0x677D que esquina del objeto es?
+C 0x6782 cañon de lado que mira a la derecha
+C 0x6786 y el que mira a la izquierda
+C 0x678B cañon de frente
+C 0x678D deposito
+L 0x6794 esquina_5c
+C 0x6794 5C a 5F
+C 0x6795 su numero, de 0 a 3
+L 0x679C esquina_fc
+C 0x679C FC a FF
+C 0x679D su numero, de 0 a 3
+L 0x67A4 esquina_ab
+C 0x67A4 AB a AE
+L 0x67A9 esquina
+C 0x67AD lo que hay que restar para ir a la de arriba a la izquierda
+C 0x67B3 un crater libre
+L 0x67B8 crater_busca
+C 0x67B8 libre?
+C 0x67C1 no queda: no pasa nada, ni puntos
+L 0x67C2 crater_nuevo
+C 0x67C4 150 puntos, sea lo que sea
+C 0x67C6 suma
+C 0x67CB usado, y donde
+C 0x67CD su direccion en la pantalla
+C 0x67D1 el disparo se gasta
+C 0x67D5 el crater, a la pantalla
+D 0x67D8 0x67E0 esquinas Cuatro bytes por clase: casillas hasta la esquina
+F 0x67D8 4
+D 0x67E0 0x67E4 t_crater Los cuatro caracteres del crater
+F 0x67E0 4
+L 0x67E4 era_deposito
+C 0x67E5 los cuatro caracteres del deposito
+L 0x67EA era_deposito_mira
+L 0x67F1 mas_combustible Dos puntos mas, hasta 16
+C 0x67F1 0xE176: el combustible, de 0 a 16
+C 0x67F4 dos
+C 0x67F7 lleno
+C 0x67FB no caben mas de 16
+L 0x67FD mas_combustible_pone
+D 0x67FF 0x6803 l_deposito
+F 0x67FF 4
+B 0x6803 ===== EL EDIFICIO ROJO =====
+L 0x6803 edificio_rojo Al irse de la tercera fortaleza hay que pasar por la puerta: la nave y los disparos
+C 0x6803 la ficha de la nave
+C 0x6807 como estalla
+C 0x680C la nave se ve?
+C 0x6810 ya esta dentro
+C 0x6814 los cuatro disparos de la nave
+L 0x681A edificio_disparo
+C 0x681B existe?
+L 0x6824 edificio_disparo_otro
+L 0x682B edificio_ficha
+C 0x682B como estalla
+C 0x6830 su color
+C 0x6835 ya se sabe si pasa
+C 0x683B su recorrido
+C 0x683E 56 pasos: esta en la fachada
+C 0x6841 es pared?
+C 0x6844 los caracteres de la pared
+C 0x6846 su Y
+C 0x6849 0xE14E: la Y desde la que se mira el suelo
+C 0x6852 no: por la puerta
+C 0x6854 su dibujo
+C 0x6857 un disparo
+C 0x685B la nave, contra la pared
+C 0x685F lo que falta
+L 0x6864 edificio_gasta
+C 0x6864 el disparo se queda en la pared
+C 0x6868 lo que falta
+L 0x686D edificio_pasa
+C 0x686D 2: esta pasando
+L 0x6872 edificio_entra
+C 0x6874 1: se ha estrellado
+C 0x6875 su recorrido
+C 0x6878 cuatro pasos mas
+C 0x687B su dibujo
+C 0x6882 dentro: ya no se ven el cuerpo, las partes rojas ni la sombra
+C 0x6886 el color de su segunda ficha
+C 0x688A el color de la tercera
+L 0x688F edificio_disparo_dentro
+C 0x688F color 0, transparente: no se ve
+D 0x6894 0x68AA l_pared Los 22 caracteres de la fachada. El programa mira 23: el ultimo es el primer byte de la rutina siguiente (3A)
+F 0x6894 22
+L 0x68AA disparo_en_la_puerta Los disparos contra el marco de la puerta, solo en la tercera fortaleza
+C 0x68AA 0xE00C: la fase, un bit por fase
+C 0x68AD bit 5: tercera fortaleza, la de la puerta?
+C 0x68B0 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x68B3 bit 5: la nave se va?
+C 0x68B9 dos caracteres
+C 0x68BB el marco
+C 0x68C2 estado 08: el disparo se gasta
+D 0x68C7 0x68C9 l_marco 95 y 90
+F 0x68C7 2
+B 0x68C9 ===== LAS EXPLOSIONES =====
+L 0x68C9 explosiones Las 17 fichas, por lo que diga su estado (+0A)
+C 0x68C9 diecisiete
+C 0x68CB las dos fichas de trampas, o el satelite
+L 0x68CF explosiones_una
+C 0x68D2 como estalla
+C 0x68D5 cero: entera
+L 0x68E2 explosion
+C 0x68E6 dos bytes antes de la tabla: el estado cero no se pide
+C 0x68EE a la rutina de su estado
+D 0x68EF 0x692F t_estados Treinta y dos rutinas, para los estados 1 a 32. Solo se usan 2, 8, 15, 16, 17 y 1B; las demas son un `ret`
+F 0x68EF w8
+L 0x692F estado_1
+L 0x6930 estalla_nave Estado 2
+C 0x6930 la explosion, empezada
+C 0x6934 ya ha empezado
+C 0x6937 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x693A en la demostracion, sin mas
+C 0x693E bit 3: congela la partida...
+C 0x6940 0xE182: cuadros congelados
+C 0x6945 ...dos cuadros
+C 0x6947 otro cuadro parado
+C 0x694A 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x694D y la suelta
+L 0x694F estalla_nave_empieza
+C 0x694F la explosion, empezada
+C 0x6953 once cuadros por dibujo
+C 0x6957 y con lo que se recarga
+C 0x695B siete dibujos
+C 0x695F dibujo B4
+C 0x6963 bit 2: nave perdida
+C 0x6966 bit 2: nave perdida
+C 0x6968 0xE176: el combustible, de 0 a 16
+C 0x696B si ha caido por falta de combustible
+C 0x696F borra el medio punto que quedaba
+C 0x6972 ahi se va a escribir
+C 0x6976 el puerto de datos del VDP
+C 0x697A un hueco
+L 0x697F estalla_nave_ruido
+C 0x697F el ruido
+C 0x6981 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x6984 bit 5: demostracion?
+C 0x6988 en la demostracion, silencio
+L 0x698A estalla_nave_pide
+C 0x698B 0xE7B0: se pide un sonido
+C 0x698E los enemigos en pantalla no cuentan: volveran a salir
+C 0x6994 0xE13A: enemigos que han salido en la fase
+L 0x6997 estalla_nave_enemigos
+C 0x6997 existe?
+L 0x699E estalla_nave_enemigos_otro
+C 0x69A3 todo lo demas, fuera
+C 0x69A6 y el terreno, en negro
+L 0x69A9 estalla_nave_terreno
+C 0x69B2 en negro
+C 0x69B6 otra tira
+L 0x69B9 estalla_nave_sigue
+C 0x69BB de color al azar
+C 0x69BD el color
+C 0x69C3 y su dibujo
+L 0x69C6 estados_3_a_7
+L 0x69C7 estalla_disparo Estado 8
+C 0x69C7 la explosion, empezada
+C 0x69CD un cuadro y se va
+C 0x69D1 la cuenta
+C 0x69D5 y con lo que se recarga
+C 0x69D9 los pasos que quedan
+C 0x69DD su ruido
+C 0x69DF suena: una explosion
+L 0x69E3 estalla_disparo_sigue
+L 0x69E9 estados_9_a_20
+L 0x69EA estalla_enemigo Estados 15 y 16
+C 0x69EB la explosion, empezada
+C 0x69F1 siete cuadros por dibujo, tres dibujos
+C 0x69F5 la cuenta
+C 0x69F9 y con lo que se recarga
+C 0x69FD los pasos que quedan
+C 0x6A01 200 puntos
+C 0x6A03 el satelite
+C 0x6A0A llena dos puntos de combustible
+C 0x6A0D y vale 1.000
+L 0x6A0F estalla_enemigo_puntos
+C 0x6A12 el misil
+C 0x6A19 su segunda mitad, fuera
+C 0x6A20 y otro ruido
+C 0x6A22 suena: el misil, derribado
+L 0x6A27 estalla_enemigo_ruido
+C 0x6A29 suena: una explosion
+L 0x6A2C estalla_enemigo_cuenta
+C 0x6A2C 0xE00C: la fase, un bit por fase
+C 0x6A2F las dos fases del espacio
+C 0x6A31 en el espacio...
+C 0x6A32 ...uno menos para el satelite
+L 0x6A37 estalla_enemigo_sigue
+L 0x6A3D estalla_robot Estado 17
+C 0x6A3D el segundo trozo lleva la cuenta
+C 0x6A41 la explosion, empezada
+C 0x6A47 la explosion, empezada
+C 0x6A4B 32 cuadros de colores
+C 0x6A4F la cuenta
+C 0x6A53 y con lo que se recarga
+C 0x6A57 su ruido
+C 0x6A59 suena: el robot
+C 0x6A5C 1.000 puntos
+C 0x6A61 si el misil aun va suelto y buscando...
+C 0x6A6F ...fuera
+L 0x6A73 estalla_robot_colores
+C 0x6A73 el rumbo o el ritmo
+C 0x6A79 uno menos: el rumbo o el ritmo
+C 0x6A7E todos los trozos, del mismo color
+L 0x6A82 estalla_robot_color
+C 0x6A82 el color
+L 0x6A8B estalla_robot_nube
+L 0x6A93 estalla_robot_nube_color
+C 0x6A93 el color
+C 0x6A9D los pasos que quedan
+C 0x6AA3 uno menos: la cuenta
+C 0x6AA6 otros 32
+C 0x6AA7 y con lo que se recarga
+C 0x6AAA la cuenta
+C 0x6AAF la nube, B8, en los seis
+L 0x6AB1 estalla_robot_nube_pone
+C 0x6AB1 el dibujo
+C 0x6AB9 los pasos que quedan
+L 0x6ABE estalla_robot_fin
+L 0x6AC0 estalla_robot_fin_trozo
+C 0x6AC1 fuera
+C 0x6ACA 0xE000: el estado: 1 ronda acabada, 2 muerta, 3 ha salido, 4 quietos, 5 se va, 6 hay partida, 7 fin
+C 0x6ACD la nave se va
+C 0x6ACF la musica de la ronda
+C 0x6AD1 suena: la musica de la ronda
+L 0x6AD5 estados_24_a_26
+L 0x6AD6 estalla_cohete Estado 1B: ha subido hasta arriba sin dar a nadie. Sin puntos ni ruido
+C 0x6AD6 la explosion, empezada
+C 0x6ADC la explosion, empezada
+C 0x6AE0 la cuenta
+C 0x6AE4 y con lo que se recarga
+C 0x6AE8 los pasos que quedan
+C 0x6AEC color 15, blanco
+L 0x6AF1 estalla_cohete_sigue
+L 0x6AF6 estados_28_a_32
+L 0x6AF7 dibujo_siguiente El dibujo siguiente de la lista HL, contada al reves; al acabar, borra la ficha
+C 0x6AF7 uno menos: la cuenta
+C 0x6AFA la cuenta
+C 0x6AFE aun no toca
+C 0x6AFF y con lo que se recarga
+C 0x6B02 la cuenta
+C 0x6B05 los pasos que quedan
+C 0x6B08 era el ultimo
+C 0x6B0C uno menos: los pasos que quedan
+C 0x6B0F los pasos que quedan
+C 0x6B15 el dibujo
+C 0x6B16 el nuevo dibujo
+D 0x6B1A 0x6B21 d_nave Los siete dibujos de la nave, del ultimo al primero
+F 0x6B1A 7
+D 0x6B21 0x6B24 resto_dibujos 20, 1C, 20: ninguna instruccion apunta aqui
+F 0x6B21 3
+D 0x6B24 0x6B25 d_disparo
+F 0x6B24 1
+D 0x6B25 0x6B28 d_enemigo Tres dibujos: B0, AC y B0
+F 0x6B25 3
+B 0x6B28 ===== LA DIFICULTAD =====
+L 0x6B28 se_atreve Sin acarreo: dispara. Decide todos los disparos del enemigo segun la ronda
+C 0x6B2B de 0 a 15
+C 0x6B2E 0xE007: la ronda
+C 0x6B31 ronda 1
+C 0x6B35 rondas 2 y 3
+C 0x6B39 rondas 4 a 6
+L 0x6B3D se_atreve_si Desde la ronda 7, siempre
+L 0x6B3F ronda_1
+C 0x6B40 cinco de cada dieciseis
+C 0x6B42 dispara
+C 0x6B44 no dispara
+L 0x6B46 rondas_2_y_3
+C 0x6B47 siete
+C 0x6B49 dispara
+C 0x6B4B no
+L 0x6B4D rondas_4_a_6
+C 0x6B4E nueve
+C 0x6B50 dispara
+C 0x6B52 no
+L 0x6B54 mas_dificil Al empezar cada ronda
+C 0x6B54 0xE173: vueltas por punto en la fortaleza
+C 0x6B57 hasta que baja de 80
+C 0x6B59 ya no baja mas
+C 0x6B5B la fortaleza gasta combustible ocho vueltas antes
+C 0x6B5D 0xE173: vueltas por punto en la fortaleza
+L 0x6B60 mas_dificil_robot
+C 0x6B60 0xE175: vueltas por paso del robot
+C 0x6B63 hasta 16
+C 0x6B67 el robot, una vuelta mas rapido
+C 0x6B68 0xE175: vueltas por paso del robot
+L 0x6B6B mas_dificil_terreno
+C 0x6B6B 0xE007: la ronda
+C 0x6B6E de la ronda 10...
+C 0x6B71 ...a la 15
+C 0x6B74 el terreno, dos vueltas mas rapido. Pero 0x45C9 vuelve a poner 18 antes de que se use: no tiene efecto
+B 0x6B7A ===== LOS PUNTOS =====
+L 0x6B7A suma_puntos C: 0, 150; 1, 1.000; 2, 200
+C 0x6B7A 0xE008: los avisos: 0 pintando, 2 titulo, 3 congelado, 5 demostracion, 7 robot
+C 0x6B7D bit 5: demostracion?
+C 0x6B7F en la demostracion no se cuentan
+C 0x6B85 0xE004: los puntos
+C 0x6B88 C por tres
+C 0x6B89 tres bytes por premio
+C 0x6B8F las dos cifras de abajo
+C 0x6B91 en decimal
+C 0x6B95 las del medio
+C 0x6B96 con lo que lleva
+C 0x6B9B y las de arriba
+C 0x6B9F la nave de regalo ya se ha dado
+C 0x6BA4 las dos cifras de arriba
+C 0x6BA8 20.000
+C 0x6BAA aun no ha llegado
+C 0x6BAB 0xE00B: las naves
+C 0x6BAE una nave mas
+C 0x6BB0 con mas de cuatro no se pintan
+C 0x6BB3 una nave mas en la pantalla
+C 0x6BB6 solo una vez por partida
+C 0x6BB8 0xE17E: la nave de regalo ya se ha dado
+D 0x6BBC 0x6BC5 premios Tres premios de seis cifras, del reves: 150, 1.000 y 200
+F 0x6BBC 3
+L 0x6BC5 pinta_puntos
+C 0x6BC5 el record, si toca
+C 0x6BC8 desde las dos cifras de arriba
+C 0x6BCB fila 3
+C 0x6BCE seis cifras
+L 0x6BD4 mira_record
+C 0x6BD4 0xE004: los puntos
+C 0x6BD7 el record
+C 0x6BDA tres bytes
+L 0x6BDD mira_record_byte
+C 0x6BDE menos el record
+C 0x6BE3 los puntos son menos
+C 0x6BE4 el record es lo que se lleva
+C 0x6BE7 0xE001: el record
+C 0x6BEA tres bytes
+L 0x6BEF pinta_record
+C 0x6BF2 fila 1
+C 0x6BF5 seis cifras
+L 0x6BFB pinta_cifras B cifras desde (HL) hacia atras; con A a cero, sin ceros delante
+C 0x6BFC ahi se va a escribir
+C 0x6C02 cuantas son
+L 0x6C07 cifra_alta
+C 0x6C07 la cifra alta del byte
+L 0x6C0F cifra_baja
+C 0x6C0F la baja
+C 0x6C13 el byte de antes
+C 0x6C18 todo eran ceros: uno solo, al final
+C 0x6C1A ahi se va a escribir
+C 0x6C1E un cero
+L 0x6C21 cifra
+C 0x6C21 una cifra
+C 0x6C26 aun no ha salido ninguna que no sea cero
+C 0x6C2A ya no hay que mirar mas ceros
+L 0x6C2B cifra_escribe
+C 0x6C2B el caracter del cero
+C 0x6C33 a la pantalla
+C 0x6C36 la casilla siguiente
+L 0x6C38 cifra_en_blanco
+C 0x6C3B el puerto de datos del VDP
+C 0x6C3F un hueco
+L 0x6C47 pinta_ronda A, de 1 a 99, en dos caracteres
+C 0x6C47 dividir entre diez, restando
+C 0x6C49 de diez en diez
+L 0x6C4B pinta_ronda_resta
+C 0x6C4B una decena menos
+C 0x6C4C una decena mas
+C 0x6C4F lo que ha quedado: las unidades
+C 0x6C51 las decenas
+C 0x6C55 sin decenas, un hueco: F0 + 30 da 20
+L 0x6C57 pinta_ronda_decenas
+C 0x6C5F la primera cifra
+C 0x6C64 y las unidades
+C 0x6C6D la segunda
+D 0x6C71 0x7379 letras_y_logotipo La presentacion, desde el caracter 20: las letras y los trozos del logotipo
+F 0x6C71 8
+D 0x7379 0x7451 logotipo El logotipo: nueve filas de 24 caracteres
+F 0x7379 24
+D 0x7451 0x7C51 dibujos Los 256 caracteres de la partida: el terreno entero y las letras
+F 0x7451 8
+D 0x7C51 0x8451 colores Y sus colores, ocho bytes por caracter
+F 0x7C51 8
+D 0x8451 0x8B31 sprites 55 sprites de 16 x 16
+F 0x8451 16
+D 0x8B31 0x8B32 resto_8b31 Un cero: el programa copia 0x6E0 bytes y los mapas empiezan uno despues
+D 0x8B32 0x8EB8 trozo_1 22 tiras de 41 casillas: el edificio rojo con su puerta
+F 0x8B32 41
+D 0x8EB8 0x923E trozo_2 Depositos, cañones de las dos clases y tres silos
+F 0x8EB8 41
+D 0x923E 0x95C4 trozo_3 El edificio blanco y negro de pisos, a la izquierda
+F 0x923E 41
+D 0x95C4 0x994A trozo_4 El muro partido
+F 0x95C4 41
+D 0x994A 0x9CD0 trozo_5 El muro de dos alturas
+F 0x994A 41
+D 0x9CD0 0xA056 trozo_6 El suelo de hexagonos del robot
+F 0x9CD0 41
+D 0xA056 0xA3DC trozo_7 La orilla y el muro de la entrada
+F 0xA056 41
+D 0xA3DC 0xA762 trozo_8 El muro de la salida y la otra orilla
+F 0xA3DC 41
+D 0xA762 0xA769 entradas_sonido Un 7F y dos saltos, a 0xA769 y a 0xADA7: serian las entradas del sonido. Nadie las usa, se llama directamente
+F 0xA762 1,3
+B 0xA769 ===== EL SONIDO =====
+B 0xA769 Siete voces de 32 bytes desde 0xE7B5 para los tres canales del PSG. Cada sonido usa las suyas, y al empezar tapa (bit 2) las que comparten canal; al acabar las destapa.
+L 0xA769 sonido Lo que toca en cada cuadro
+C 0xA769 hay algo nuevo?
+C 0xA76C la primera
+C 0xA770 las siete voces
+L 0xA772 sonido_voz
+C 0xA773 bit 7: en marcha
+C 0xA77A 32 bytes por voz
+C 0xA780 otra voz
+L 0xA783 sonido_peticion 0xE7B0: 80, nada nuevo; de 81 a 90, un sonido
+C 0xA783 0xE7B0: se pide un sonido
+C 0xA788 sin el bit 7, todo callado
+C 0xA795 de atras adelante
+C 0xA798 dieciseis
+C 0xA79B el numero, en la lista
+C 0xA79D no existe
+C 0xA79E BC es el puesto que ocupa
+C 0xA7A7 a su arranque
+D 0xA7A8 0xA7B8 numeros Los dieciseis numeros, en el orden de los arranques
+F 0xA7A8 16
+D 0xA7B8 0xA7D8 arranques Donde empieza cada uno
+F 0xA7B8 w8
+L 0xA7D8 son_81 La musica de la fortaleza
+C 0xA7D8 0xE7B3: lo que esta sonando
+C 0xA7DC con el robot estallando, no
+C 0xA7DE pues nada
+C 0xA7E1 los tres canales, con tono y sin ruido
+C 0xA7E3 el registro 7
+C 0xA7E6 0xE7B1: voces que se tapan o destapan
+C 0xA7E9 tapa las tres primeras
+C 0xA7EB las que comparten los canales A, B y C
+C 0xA7EE callados hasta el proximo cuadro
+C 0xA7F1 sus tres voces, desde la quinta
+C 0xA7F4 la quinta
+C 0xA7F9 a su sitio
+L 0xA7FC son_82 Silencio: borra las siete voces
+C 0xA7FF B8: tono en los tres canales, sin ruido
+C 0xA804 una pieza que solo dice "fin"
+L 0xA80F son_8C Disparo del enemigo
+C 0xA80F 0xE7B3: lo que esta sonando
+C 0xA813 si suena algo mas importante, no
+C 0xA815 pues nada
+C 0xA81A 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xA81D la quinta
+C 0xA825 una voz
+C 0xA828 en la primera
+L 0xA830 son_84 Disparo de la nave
+C 0xA830 0xE7B3: lo que esta sonando
+C 0xA836 pues nada
+C 0xA83B 9C: tono en A y B, y ruido en C
+C 0xA840 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xA843 la septima
+C 0xA84B una voz de ruido
+C 0xA84E en la cuarta
+L 0xA856 son_85 La nave estalla
+C 0xA856 calla todo lo demas
+C 0xA859 9C: ruido en el canal C
+C 0xA85E una voz de ruido
+C 0xA861 en la cuarta
+L 0xA869 son_86 Explosion
+C 0xA869 0xE7B3: lo que esta sonando
+C 0xA86F pues nada
+C 0xA879 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xA87C la septima
+C 0xA884 una voz de ruido
+C 0xA887 en la cuarta
+L 0xA88F son_87 El robot aparece o estalla
+C 0xA88F 0xE7B3: lo que esta sonando
+C 0xA895 pues nada
+C 0xA89A 0xE7B1: voces que se tapan o destapan
+C 0xA89D la quinta y la sexta
+C 0xA8A5 dos voces
+C 0xA8A8 en la primera y la segunda
+L 0xA8B0 son_88 El motor en el espacio
+C 0xA8B0 el tono sale de la altura
+C 0xA8B3 0xE7B3: lo que esta sonando
+C 0xA8B6 bit 2: motor o rayos
+C 0xA8B8 0xE7B1: voces que se tapan o destapan
+C 0xA8BB la primera
+C 0xA8C3 una voz, que enseguida salta a la partitura de la RAM
+C 0xA8C6 en la quinta
+L 0xA8CE son_89 La alarma del combustible
+C 0xA8CE 0xE7B3: lo que esta sonando
+C 0xA8D1 bit 5: alarma del combustible
+C 0xA8D3 0xE7B1: voces que se tapan o destapan
+C 0xA8D6 la sexta
+C 0xA8E2 calla la segunda voz antes
+C 0xA8E5 una voz
+C 0xA8E8 en la segunda
+L 0xA8F0 son_8A "GAME START"
+C 0xA8F3 sin ruido
+C 0xA8F8 tres voces
+C 0xA8FB desde la primera
+L 0xA903 son_8B Enemigo a tiro
+C 0xA903 0xE7B3: lo que esta sonando
+C 0xA907 ya suena
+C 0xA90E alarga la nota en vez de empezar otra vez
+C 0xA912 la cuenta de la nota, parte baja
+C 0xA915 la cuenta, parte alta
+C 0xA91D suena: nada
+C 0xA920 y no carga nada
+L 0xA923 son_8B_empieza
+C 0xA926 0xE7B1: voces que se tapan o destapan
+C 0xA929 la quinta
+C 0xA931 una voz
+C 0xA934 en la primera
+L 0xA93C son_83 Un ruido que nadie pide: ningun programa pone 83 en 0xE7B0
+C 0xA941 0xE7B3: lo que esta sonando
+C 0xA944 bit 4: ruido que manda
+C 0xA946 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xA949 la septima
+C 0xA951 una voz de ruido
+C 0xA954 en la cuarta
+L 0xA95C son_8D Los rayos que cruzan
+C 0xA95C 0xE7B3: lo que esta sonando
+C 0xA962 pues nada
+C 0xA967 0xE7B1: voces que se tapan o destapan
+C 0xA96A la quinta y la sexta
+C 0xA972 dos voces
+C 0xA975 en la primera y la segunda
+L 0xA97D son_8E El misil
+C 0xA97D 0xE7B3: lo que esta sonando
+C 0xA980 bit 3: misil
+C 0xA982 si suena la alarma...
+C 0xA984 0xE7B1: voces que se tapan o destapan
+C 0xA987 la quinta y la sexta
+C 0xA98B ...se respeta
+L 0xA98D son_8E_sigue
+C 0xA993 dos voces
+C 0xA996 en la primera y la segunda
+L 0xA99E son_8F Ronda acabada
+C 0xA9A6 dos voces
+C 0xA9A9 en la primera y la segunda
+L 0xA9B1 son_90 El misil, derribado
+C 0xA9B1 0xE7B3: lo que esta sonando
+C 0xA9B7 pues nada
+C 0xA9BA ruido
+C 0xA9C1 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xA9C4 la septima
+C 0xA9D0 calla el misil
+C 0xA9D3 y su segunda voz
+C 0xA9D8 0xE7B1: voces que se tapan o destapan
+C 0xA9DB devuelve la quinta y la sexta
+C 0xA9E0 la misma explosion que 86
+C 0xA9E3 en la cuarta
+L 0xA9EB carga_voces HL, la pieza; DE, la primera voz
+C 0xA9EB su cabecera
+C 0xA9EF cuantas voces
+L 0xA9F1 carga_voz
+C 0xA9F1 las voces que faltan
+C 0xA9F7 catorce bytes de la ROM
+C 0xA9FA a la ficha de la voz
+C 0xA9FD el numero de pieza: siempre 0
+C 0xAA01 y diecisiete a cero
+L 0xAA03 carga_voz_ceros
+C 0xAA0A otra voz
+L 0xAA0C peticion_atendida
+C 0xAA0C 80: nada pendiente
+C 0xAA0E suena: nada
+B 0xAA12 ===== UNA VOZ =====
+B 0xAA12 +0 avisos, +1 canal, +2 lo que dura la unidad, +3 cuenta, +5 fin de la nota, +7 por donde va, +9 transporte, +A pila, +B ondulacion, +C envolvente, +D volumen, +11 tono, +13 tono que suena, +15 tono al que va, +17 volumen que suena.
+L 0xAA12 voz
+C 0xAA12 la cuenta de la nota, parte baja
+C 0xAA15 la cuenta, parte alta
+C 0xAA18 un cuadro mas
+C 0xAA19 la cuenta de la nota, parte baja
+C 0xAA1C la cuenta, parte alta
+C 0xAA1F el final de la nota, parte baja
+C 0xAA22 el final, parte alta
+C 0xAA26 la nota se acaba
+C 0xAA28 la siguiente
+C 0xAA2B su tono
+C 0xAA2E el tono de la nota, parte alta
+C 0xAA33 cero es silencio
+C 0xAA35 el volumen que va a sonar
+C 0xAA39 solo el volumen
+L 0xAA3C voz_tono
+C 0xAA3C bit 5: barrido
+C 0xAA42 con ondulacion?
+C 0xAA48 tal cual
+C 0xAA4B el tono que va a sonar, parte alta
+L 0xAA50 voz_ondula
+C 0xAA51 la tabla de piezas...
+C 0xAA55 su pieza
+C 0xAA5C la pieza
+C 0xAA60 ...y la quinta palabra de la cabecera: las ondulaciones
+C 0xAA67 cual de las cinco
+C 0xAA6C donde empieza
+C 0xAA70 un paso
+L 0xAA75 voz_barrido El tono va de uno a otro durante la nota
+C 0xAA76 a donde va
+C 0xAA79 el tono de llegada, parte alta
+C 0xAA7D cuanto hay de diferencia
+L 0xAA86 voz_barrido_cuenta
+C 0xAA87 la cuenta de la nota, parte baja
+C 0xAA8A por lo que lleva
+C 0xAA8D el final de la nota, parte baja
+C 0xAA90 entre lo que dura
+C 0xAA98 hacia arriba o hacia abajo
+L 0xAAA1 voz_barrido_suma
+C 0xAAA2 el tono de ahora
+C 0xAAA3 el tono que va a sonar, parte baja
+C 0xAAA6 el tono que va a sonar, parte alta
+L 0xAAA9 voz_volumen
+C 0xAAA9 su envolvente
+C 0xAAAD con envolvente
+C 0xAAAF fijo
+C 0xAAB2 de 0 a 15
+C 0xAAB4 el volumen que va a sonar
+L 0xAAB9 voz_envolvente
+C 0xAABA siempre por la pieza 0: la tabla es la misma para todas
+C 0xAAC4 la tercera palabra de la cabecera: las envolventes
+C 0xAACB cual de las ocho
+C 0xAAD0 donde empieza
+C 0xAAD4 un paso
+L 0xAAD7 voz_al_psg
+C 0xAAD7 bit 6: sin tono
+C 0xAADD el registro del tono de este canal
+C 0xAAE0 cual es el suyo
+C 0xAAE3 el tono que va a sonar, parte baja
+C 0xAAE8 la parte baja
+C 0xAAEB y el de la parte alta
+C 0xAAF2 el tercer canal con ruido
+C 0xAAF6 el tono que va a sonar, parte alta
+C 0xAAF9 solo hay cuatro bits
+C 0xAAFD la parte alta
+L 0xAB00 voz_al_psg_volumen
+C 0xAB03 cual es el suyo
+C 0xAB06 el volumen que va a sonar
+C 0xAB0D el volumen
+D 0xAB10 0xAB14 reg_tono Registro de la parte baja del tono: A, B, C y 6 (el ruido)
+F 0xAB10 4
+D 0xAB14 0xAB18 reg_tono_alto Y el de la parte alta
+F 0xAB14 4
+D 0xAB18 0xAB1C reg_volumen
+F 0xAB18 4
+L 0xAB1C envolvente_repite
+C 0xAB1C el paso de la envolvente
+L 0xAB1F envolvente Medio byte por paso; los pasos 0 a 2 son ordenes
+C 0xAB20 el paso de la envolvente
+C 0xAB23 dos pasos por byte
+C 0xAB29 su byte
+C 0xAB2D el medio byte de abajo
+C 0xAB2F el de arriba
+C 0xAB34 0: desde el principio
+C 0xAB36 1: se queda en el anterior
+C 0xAB3A un paso atras
+L 0xAB3F envolvente_silencio
+C 0xAB3F 2: silencio
+L 0xAB43 envolvente_paso
+C 0xAB43 uno mas: el paso de la envolvente
+C 0xAB46 el paso, con unos delante: es negativo
+C 0xAB48 menos lo que falte para quince
+C 0xAB4C no baja de cero
+L 0xAB4E envolvente_cero
+L 0xAB4F envolvente_pone
+C 0xAB4F el volumen que va a sonar
+L 0xAB53 ondulacion_repite
+C 0xAB53 el paso de la ondulacion
+L 0xAB56 ondulacion Lo mismo, sumado al tono
+C 0xAB57 el paso de la ondulacion
+C 0xAB60 su byte
+C 0xAB66 el medio byte de arriba
+C 0xAB72 un paso atras
+L 0xAB77 ondulacion_paso
+C 0xAB77 uno mas: el paso de la ondulacion
+C 0xAB7A quince menos el paso
+C 0xAB81 el tono, un poco mas grave
+C 0xAB82 el tono que va a sonar, parte baja
+C 0xAB85 el tono que va a sonar, parte alta
+L 0xAB89 nota_siguiente
+C 0xAB89 el tono del motor, al dia
+C 0xAB8C por donde va en la partitura, parte baja
+C 0xAB8F por donde va, parte alta
+L 0xAB92 lee_partitura
+C 0xAB92 un byte
+C 0xAB95 80 o mas: una orden
+C 0xAB98 bit 3: tonos sin tabla
+C 0xAB9F cero: silencio
+C 0xABA1 el transporte
+L 0xABA4 nota_de_la_tabla
+C 0xABA4 la tabla de notas
+C 0xABAA dos bytes por nota
+C 0xABAD el tono de la nota, parte baja
+C 0xABB2 el tono de la nota, parte alta
+C 0xABB5 con barrido hay otra nota: la de llegada
+C 0xABBB la nota de llegada
+C 0xABBD con el mismo transporte
+C 0xABC9 el tono de llegada, parte baja
+C 0xABCE el tono de llegada, parte alta
+L 0xABD1 nota_duracion
+C 0xABD2 cuanto dura
+C 0xABD4 cuanto dura la unidad
+C 0xABD7 por la unidad
+C 0xABDB el final de la nota, parte baja
+C 0xABDE el final, parte alta
+C 0xABE2 la envolvente, desde el principio
+C 0xABE5 el byte siguiente
+C 0xABE6 por donde va en la partitura, parte baja
+C 0xABE9 por donde va, parte alta
+C 0xABEC la cuenta, a cero
+C 0xABED la cuenta de la nota, parte baja
+C 0xABF0 la cuenta, parte alta
+L 0xABF4 nota_directa Dos bytes de tono, el alto primero
+C 0xABF4 el tono de la nota, parte alta
+C 0xABF7 la parte baja
+C 0xABF9 el tono de la nota, parte baja
+C 0xAC02 el tono de llegada, tambien directo
+C 0xAC04 el tono de llegada, parte alta
+C 0xAC09 el tono de llegada, parte baja
+C 0xAC0C y la duracion
+L 0xAC0E orden
+C 0xAC0E a la vuelta, 0xAC21
+C 0xAC12 su numero
+C 0xAC14 la tabla de ordenes
+C 0xAC20 a su rutina, con el byte siguiente en DE
+L 0xAC21 orden_hecha
+C 0xAC21 se salta su dato
+C 0xAC22 y sigue leyendo
+D 0xAC25 0xAC49 ordenes Dieciocho rutinas, para las ordenes 80 a 91
+F 0xAC25 w9
+L 0xAC49 orden_80 Lo que dura la unidad, en cuadros
+C 0xAC49 su dato
+C 0xAC4A cuanto dura la unidad
+L 0xAC4E orden_81 Volumen
+C 0xAC4E su dato
+C 0xAC4F su volumen
+D 0xAC53 0xAC63 volumenes_sin_uso Dieciseis volumenes, de 0F a 00, con el 07 delante del 08. No hay ninguna palabra AC53 en la ROM
+F 0xAC53 16
+L 0xAC63 orden_83 Ruido
+C 0xAC65 a los tres canales
+C 0xAC68 no lleva dato: deshace el salto de 0xAC21
+L 0xAC6A orden_84 Envolvente
+C 0xAC6A cual, de 1 en adelante; 0, ninguna
+C 0xAC6B su envolvente
+L 0xAC6F orden_85 Ondulacion
+C 0xAC6F cual
+C 0xAC70 su ondulacion
+L 0xAC74 orden_86 Salta a otro sitio
+C 0xAC75 la direccion nueva
+C 0xAC78 deshace el salto de 0xAC21
+L 0xAC7A orden_87 Va y vuelve
+C 0xAC7A adonde va
+C 0xAC80 la ficha de la voz
+C 0xAC83 la pila esta en la propia voz
+C 0xAC86 la pila de la voz
+C 0xAC89 uno menos: la pila de la voz
+C 0xAC8F por donde seguir a la vuelta
+C 0xAC92 el sitio nuevo
+L 0xAC95 orden_88 Vuelve
+C 0xAC95 la ficha de la voz
+C 0xAC98 la pila de la voz
+C 0xAC9E por donde iba
+C 0xACA1 uno mas: la pila de la voz
+C 0xACA4 uno mas: la pila de la voz
+L 0xACA8 orden_89 Empiezan los barridos
+C 0xACAC sin dato
+L 0xACAE orden_8A Se acaban
+C 0xACB2 sin dato
+L 0xACB4 orden_8B Tonos directos
+C 0xACB8 sin dato
+L 0xACBA orden_8C Notas de la tabla
+C 0xACBE sin dato
+L 0xACC0 orden_82 Fin
+C 0xACC0 su canal, callado
+C 0xACC3 la voz, parada
+C 0xACC4 los avisos de la voz
+C 0xACC7 no vuelve: tira las dos direcciones de vuelta
+C 0xACC9 0xE7B3: lo que esta sonando
+C 0xACCC destapa las voces
+L 0xACD3 orden_8D Fin de los rayos
+C 0xACD6 la voz, parada
+C 0xACD7 los avisos de la voz
+C 0xACDA dos direcciones fuera
+C 0xACDC 0xE7B3: lo que esta sonando
+C 0xACDF habia alarma
+C 0xACE3 0xE7B1: voces que se tapan o destapan
+C 0xACE8 que siga
+C 0xACEA suena: la alarma del combustible
+L 0xACEE orden_8D_sin_alarma
+C 0xACEF 0xE7B3: lo que esta sonando
+C 0xACF2 la quinta y la sexta
+C 0xACF4 0xE7B1: voces que se tapan o destapan
+L 0xACFC orden_8E Fin de los disparos
+C 0xACFF la voz, parada
+C 0xAD00 los avisos de la voz
+C 0xAD03 dos direcciones fuera
+C 0xAD05 0xE7B3: lo que esta sonando
+C 0xAD08 bit 4: ruido que manda?
+C 0xAD0C 0xE7B3: lo que esta sonando
+C 0xAD0F 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xAD15 sin ruido
+C 0xAD17 el mezclador
+L 0xAD1B orden_8E_sigue
+L 0xAD1E orden_8F Fin de las explosiones
+C 0xAD21 la voz, parada
+C 0xAD22 los avisos de la voz
+C 0xAD25 dos direcciones fuera
+C 0xAD27 0xE7B3: lo que esta sonando
+C 0xAD2A bit 4, fuera: ruido que manda
+C 0xAD2C 0xE7B3: lo que esta sonando
+C 0xAD2F 0xE7B2: voces que se tapan o destapan (ruido)
+C 0xAD32 la quinta y la septima
+C 0xAD3A el mezclador
+L 0xAD3E orden_90 Fin de la alarma
+C 0xAD41 la voz, parada
+C 0xAD42 los avisos de la voz
+C 0xAD45 dos direcciones fuera
+C 0xAD47 0xE7B3: lo que esta sonando
+C 0xAD4A bit 5, fuera: alarma del combustible
+C 0xAD4C 0xE7B3: lo que esta sonando
+C 0xAD4F 0xE7B1: voces que se tapan o destapan
+C 0xAD52 la sexta
+L 0xAD58 orden_91 Fin del misil
+C 0xAD5B la voz, parada
+C 0xAD5C los avisos de la voz
+C 0xAD5F dos direcciones fuera
+C 0xAD61 0xE7B3: lo que esta sonando
+C 0xAD64 bit 3, fuera: misil
+C 0xAD66 0xE7B3: lo que esta sonando
+C 0xAD69 0xE7B1: voces que se tapan o destapan
+C 0xAD6C la quinta y la sexta
+D 0xAD72 0xAD73 resto_ad72 Un `ret` suelto detras de otro
+L 0xAD73 mezclador El registro 7 del PSG
+C 0xAD74 el mezclador
+L 0xAD7C registro_del_canal C = el registro que le toca, de la tabla HL
+C 0xAD7C su canal
+C 0xAD7F canal 0, 1, 2 o 3
+L 0xAD87 calla_canal
+C 0xAD87 los registros de volumen
+C 0xAD8E volumen cero
+L 0xAD90 escribe_psg Si la voz no esta tapada
+C 0xAD90 bit 2: tapada
+L 0xAD95 escribe_psg_siempre
+C 0xAD98 la BIOS habilita las interrupciones: fuera otra vez
+L 0xAD9A calla_todo Las siete voces, borradas
+C 0xADA0 223 bytes
+L 0xADA7 calla_canales Los tres volumenes, a cero
+C 0xADA7 tres canales
+C 0xADA9 desde el registro 8
+L 0xADAB calla_canales_uno
+C 0xADAB volumen cero
+C 0xADB2 el canal siguiente
+L 0xADB6 borra_voz La voz BC
+C 0xADB6 donde empieza cada una
+C 0xADC1 32 bytes
+L 0xADC3 borra_voz_cero
+D 0xADC9 0xADD4 sitio_de_voz Ocho desplazamientos de 32 en 32 (0 a E0), y tres volumenes sueltos: 9F, BF y DF, FF
+F 0xADC9 7,4
+L 0xADD4 tono_del_motor Escribe en la partitura de 0xE7A0 el tono de la altura actual
+C 0xADD4 dos bytes por tono
+C 0xADD7 la altura de la nave
+C 0xADDA dos pasos por tono
+C 0xADE1 el tono
+C 0xADE4 el tono de antes: el barrido sale de el
+C 0xADEA y su segunda mitad
+C 0xADF0 y llega a este
+C 0xADF4 la segunda mitad del barrido, 160 mas
+C 0xADFA a la partitura
+D 0xADFF 0xAE33 tonos_motor 26 tonos, el alto y el bajo: de 0040 a 008D
+F 0xADFF 2
+L 0xAE33 por HL = H x E
+C 0xAE36 ocho bits
+L 0xAE38 por_bit
+C 0xAE38 a la izquierda
+C 0xAE3B si salio un uno, suma
+L 0xAE3C por_sigue
+L 0xAE3F entre L y H, la division de HL entre E
+C 0xAE3F ocho bits
+L 0xAE41 entre_bit
+C 0xAE41 a la izquierda
+C 0xAE46 cabe?
+L 0xAE49 entre_cabe
+C 0xAE49 si: lo resta
+L 0xAE4C entre_sigue
+C 0xAE4E cociente
+C 0xAE50 los unos salieron al reves
+L 0xAE52 tapa_voces Las voces que diga (HL), un bit por voz
+C 0xAE53 siete
+C 0xAE55 32 bytes por voz
+C 0xAE58 desde la primera
+L 0xAE5B tapa_voces_una
+C 0xAE5B su bit
+C 0xAE5E bit 2: tapada
+L 0xAE60 tapa_voces_otra
+C 0xAE60 la siguiente
+L 0xAE64 destapa_voces Mira ocho, y voces hay siete
+C 0xAE65 ocho: una de mas
+C 0xAE67 desde la primera
+L 0xAE6D destapa_voces_una
+C 0xAE6D su bit
+L 0xAE72 destapa_voces_otra
+C 0xAE72 la siguiente
+D 0xAE76 0xAEF0 notas 61 tonos: el silencio y cinco octavas
+F 0xAE76 w1,w12
+D 0xAEF0 0xAEF1 cuantas_piezas 16
+D 0xAEF1 0xAF11 piezas Donde esta cada pieza, en el orden de los numeros 81, 82, 8C, 83, 85, 86, 87, 88, 89, 8A, 8B, 84, 8D, 8E, 8F y 90
+F 0xAEF1 w8
+D 0xAF11 0xAF17 musica_fortaleza Pieza 81: la cabecera, las envolventes y las ondulaciones
+F 0xAF11 w3
+D 0xAF17 0xAF1E musica_fortaleza_voces Cuantas voces y donde
+F 0xAF17 1,w3
+D 0xAF1E 0xAF48 musica_fortaleza_fichas Los catorce primeros bytes de cada voz
+F 0xAF1E 14
+D 0xAF48 0xB097 musica_fortaleza_partitura
+F 0xAF48 16
+D 0xB097 0xB099 silencio Pieza 82: la cabecera
+F 0xB097 w1
+D 0xB099 0xB09C silencio_voces Cuantas voces y donde
+F 0xB099 1,w1
+D 0xB09C 0xB0AA silencio_fichas Los catorce primeros bytes de cada voz
+F 0xB09C 14
+D 0xB0AA 0xB0AB silencio_partitura
+F 0xB0AA 16
+D 0xB0AB 0xB0B1 fx_disparo_enemigo Pieza 8C: la cabecera, las envolventes y las ondulaciones
+F 0xB0AB w3
+D 0xB0B1 0xB0B4 fx_disparo_enemigo_voces Cuantas voces y donde
+F 0xB0B1 1,w1
+D 0xB0B4 0xB0C2 fx_disparo_enemigo_fichas Los catorce primeros bytes de cada voz
+F 0xB0B4 14
+D 0xB0C2 0xB0F7 fx_disparo_enemigo_partitura
+F 0xB0C2 16
+D 0xB0F7 0xB0FD fx_83_sin_uso Pieza 83, que nadie pide: la cabecera, las envolventes y las ondulaciones
+F 0xB0F7 w3
+D 0xB0FD 0xB100 fx_83_sin_uso_voces Cuantas voces y donde
+F 0xB0FD 1,w1
+D 0xB100 0xB10E fx_83_sin_uso_fichas Los catorce primeros bytes de cada voz
+F 0xB100 14
+D 0xB10E 0xB12F fx_83_sin_uso_partitura
+F 0xB10E 16
+D 0xB12F 0xB135 fx_nave_estalla Pieza 85: la cabecera, las envolventes y las ondulaciones
+F 0xB12F w3
+D 0xB135 0xB138 fx_nave_estalla_voces Cuantas voces y donde
+F 0xB135 1,w1
+D 0xB138 0xB146 fx_nave_estalla_fichas Los catorce primeros bytes de cada voz
+F 0xB138 14
+D 0xB146 0xB179 fx_nave_estalla_partitura
+F 0xB146 16
+D 0xB179 0xB17F fx_explosion Pieza 86 y 90: la cabecera, las envolventes y las ondulaciones
+F 0xB179 w3
+D 0xB17F 0xB182 fx_explosion_voces Cuantas voces y donde
+F 0xB17F 1,w1
+D 0xB182 0xB190 fx_explosion_fichas Los catorce primeros bytes de cada voz
+F 0xB182 14
+D 0xB190 0xB1AE fx_explosion_partitura
+F 0xB190 16
+D 0xB1AE 0xB1B4 fx_robot Pieza 87: la cabecera, las envolventes y las ondulaciones
+F 0xB1AE w3
+D 0xB1B4 0xB1B9 fx_robot_voces Cuantas voces y donde
+F 0xB1B4 1,w2
+D 0xB1B9 0xB1D5 fx_robot_fichas Los catorce primeros bytes de cada voz
+F 0xB1B9 14
+D 0xB1D5 0xB23B fx_robot_partitura
+F 0xB1D5 16
+D 0xB23B 0xB241 motor_espacio Pieza 88: la cabecera, las envolventes y las ondulaciones
+F 0xB23B w3
+D 0xB241 0xB244 motor_espacio_voces Cuantas voces y donde
+F 0xB241 1,w1
+D 0xB244 0xB252 motor_espacio_fichas Los catorce primeros bytes de cada voz
+F 0xB244 14
+D 0xB252 0xB25E motor_espacio_partitura
+F 0xB252 16
+D 0xB25E 0xB264 alarma Pieza 89: la cabecera, las envolventes y las ondulaciones
+F 0xB25E w3
+D 0xB264 0xB267 alarma_voces Cuantas voces y donde
+F 0xB264 1,w1
+D 0xB267 0xB275 alarma_fichas Los catorce primeros bytes de cada voz
+F 0xB267 14
+D 0xB275 0xB28E alarma_partitura
+F 0xB275 16
+D 0xB28E 0xB294 son_a_tiro Pieza 8B: la cabecera, las envolventes y las ondulaciones
+F 0xB28E w3
+D 0xB294 0xB297 son_a_tiro_voces Cuantas voces y donde
+F 0xB294 1,w1
+D 0xB297 0xB2A5 son_a_tiro_fichas Los catorce primeros bytes de cada voz
+F 0xB297 14
+D 0xB2A5 0xB2B0 son_a_tiro_partitura
+F 0xB2A5 16
+D 0xB2B0 0xB2B6 musica_game_start Pieza 8A: la cabecera, las envolventes y las ondulaciones
+F 0xB2B0 w3
+D 0xB2B6 0xB2BD musica_game_start_voces Cuantas voces y donde
+F 0xB2B6 1,w3
+D 0xB2BD 0xB2E7 musica_game_start_fichas Los catorce primeros bytes de cada voz
+F 0xB2BD 14
+D 0xB2E7 0xB435 musica_game_start_partitura
+F 0xB2E7 16
+D 0xB435 0xB43B fx_disparo Pieza 84: la cabecera, las envolventes y las ondulaciones
+F 0xB435 w3
+D 0xB43B 0xB43E fx_disparo_voces Cuantas voces y donde
+F 0xB43B 1,w1
+D 0xB43E 0xB44C fx_disparo_fichas Los catorce primeros bytes de cada voz
+F 0xB43E 14
+D 0xB44C 0xB470 fx_disparo_partitura
+F 0xB44C 16
+D 0xB470 0xB476 fx_rayos Pieza 8D: la cabecera, las envolventes y las ondulaciones
+F 0xB470 w3
+D 0xB476 0xB47B fx_rayos_voces Cuantas voces y donde
+F 0xB476 1,w2
+D 0xB47B 0xB497 fx_rayos_fichas Los catorce primeros bytes de cada voz
+F 0xB47B 14
+D 0xB497 0xB52D fx_rayos_partitura
+F 0xB497 16
+D 0xB52D 0xB533 fx_misil Pieza 8E: la cabecera, las envolventes y las ondulaciones
+F 0xB52D w3
+D 0xB533 0xB538 fx_misil_voces Cuantas voces y donde
+F 0xB533 1,w2
+D 0xB538 0xB554 fx_misil_fichas Los catorce primeros bytes de cada voz
+F 0xB538 14
+D 0xB554 0xB5C2 fx_misil_partitura
+F 0xB554 16
+D 0xB5C2 0xB5C8 musica_ronda Pieza 8F: la cabecera, las envolventes y las ondulaciones
+F 0xB5C2 w3
+D 0xB5C8 0xB5CD musica_ronda_voces Cuantas voces y donde
+F 0xB5C8 1,w2
+D 0xB5CD 0xB5E9 musica_ronda_fichas Los catorce primeros bytes de cada voz
+F 0xB5CD 14
+D 0xB5E9 0xB673 musica_ronda_partitura
+F 0xB5E9 16
+D 0xB673 0xB679 resto_pieza Pieza sin numero: no esta en la tabla 0xAEF1 y nadie apunta aqui. Es un barrido parecido al motor de 0x4135: la cabecera, las envolventes y las ondulaciones
+F 0xB673 w3
+D 0xB679 0xB67C resto_pieza_voces Cuantas voces y donde
+F 0xB679 1,w1
+D 0xB67C 0xB68A resto_pieza_fichas Los catorce primeros bytes de cada voz
+F 0xB67C 14
+D 0xB68A 0xB6EB resto_pieza_partitura
+F 0xB68A 16
+D 0xB6EB 0xB6FB dir_envolventes Las ocho envolventes de volumen
+F 0xB6EB w8
+D 0xB6FB 0xB769 envolventes Medio byte por paso: 0 repite, 1 se queda, 2 se calla
+F 0xB6FB 16
+D 0xB769 0xB773 dir_ondulaciones Las cinco ondulaciones del tono
+F 0xB769 w5
+D 0xB773 0xB792 ondulaciones Medio byte por paso
+F 0xB773 16
+D 0xB792 0xC000 relleno_ff El resto del cartucho, 2.158 bytes a FF
+F 0xB792 16

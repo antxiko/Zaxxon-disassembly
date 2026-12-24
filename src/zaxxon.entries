@@ -1,0 +1,59 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+0x4010   # INIT, de la cabecera
+0x4290   # gancho H.KEYI: lo instala 0x401F-0x402A
+# Rutinas que 0x439A copia a la RAM (0xE600): alli se llaman, aqui se leen
+0x43C3   # sera 0xE600
+0x43D1   # sera 0xE60E
+0x43DB   # sera 0xE618
+0x43E5   # sera 0xE622
+0x43FE   # sera 0xE63B
+0x4403   # sera 0xE640
+0x440D   # sera 0xE64A
+# Tabla de 0x68EF (el estado 0 no se mira, asi que el programa apunta a 0x68ED): `jp (hl)` de 0x68EE, un destino por estado del objeto (campo +0A)
+0x692F   # destino de la tabla 0x68EF
+0x6930   # destino de la tabla 0x68EF
+0x69C6   # destino de la tabla 0x68EF
+0x69C7   # destino de la tabla 0x68EF
+0x69E9   # destino de la tabla 0x68EF
+0x69EA   # destino de la tabla 0x68EF
+0x6A3D   # destino de la tabla 0x68EF
+0x6AD5   # destino de la tabla 0x68EF
+0x6AD6   # destino de la tabla 0x68EF
+0x6AF6   # destino de la tabla 0x68EF
+# Tabla de 0xA7B8: `jp (hl)` de 0xA7A7, un arranque por numero de sonido
+0xA7D8   # arranca el sonido 81
+0xA7FC   # arranca el sonido 82
+0xA80F   # arranca el sonido 8C
+0xA830   # arranca el sonido 84
+0xA856   # arranca el sonido 85
+0xA869   # arranca el sonido 86
+0xA88F   # arranca el sonido 87
+0xA8B0   # arranca el sonido 88
+0xA8CE   # arranca el sonido 89
+0xA8F0   # arranca el sonido 8A
+0xA903   # arranca el sonido 8B
+0xA93C   # arranca el sonido 83
+0xA95C   # arranca el sonido 8D
+0xA97D   # arranca el sonido 8E
+0xA99E   # arranca el sonido 8F
+0xA9B1   # arranca el sonido 90
+# Tabla de 0xAC25: `jp (hl)` de 0xAC20, una rutina por orden de la partitura (80 a 91)
+0xAC49   # orden 80
+0xAC4E   # orden 81
+0xACC0   # orden 82
+0xAC63   # orden 83
+0xAC6A   # orden 84
+0xAC6F   # orden 85
+0xAC74   # orden 86
+0xAC7A   # orden 87
+0xAC95   # orden 88
+0xACA8   # orden 89
+0xACAE   # orden 8A
+0xACB4   # orden 8B
+0xACBA   # orden 8C
+0xACD3   # orden 8D
+0xACFC   # orden 8E
+0xAD1E   # orden 8F
+0xAD3E   # orden 90
+0xAD58   # orden 91
+0xAC21   # la vuelta de esas rutinas: 0xAC0E mete la direccion en la pila
